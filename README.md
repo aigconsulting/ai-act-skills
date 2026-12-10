@@ -1,8 +1,8 @@
 # AI Act Skills
 
-Catalogo di 14 skill autonome per analisi documentale e normativa AI Act, con disciplina UE e italiana.
+Catalogo di 15 skill per analisi documentale e normativa AI Act, con disciplina UE e italiana: 14 skill di analisi autonome e un orchestratore di instradamento.
 
-**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Ogni skill può essere invocata indipendentemente.
+**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo.
 
 ## Skill disponibili
 
@@ -22,6 +22,7 @@ Catalogo di 14 skill autonome per analisi documentale e normativa AI Act, con di
 | [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana AI |
 | [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione IA nella PA: Linee guida AgID, strategia e assessment |
 | [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione |
+| [`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) | Orchestratore: instrada la richiesta verso le skill del repo e produce un piano di lavoro verificabile |
 
 ## Principi
 
@@ -45,6 +46,18 @@ Aggiornamento 26 novembre 2026: le linee guida sull'adozione sono definitive; ve
 ## Utilizzo
 
 Ogni cartella contiene `SKILL.md` in formato Agent Skills. Copiare la singola cartella nella directory skill del proprio client (es. `~/.claude/skills/`, `~/.config/opencode/skills/`, `.agents/skills/`). Le skill guidano la produzione di documenti: non eseguono azioni verso autorità o terzi.
+
+## Orchestratore
+
+[`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) decide quali skill usare, in che ordine e con quali prerequisiti, e produce un piano di lavoro JSON. Non svolge l'analisi, non duplica le regole delle skill e non conclude su ambito, ruolo, classificazione o conformità. Le 14 skill di analisi restano autonome: si possono copiare e invocare da sole, senza l'orchestratore, che rinvia ad esse per nome. La [mappa di instradamento](ai-act-orchestrator/references/routing-map.md) elenca prerequisiti e ordine (ambito e ruolo prima di classificazione e obblighi) e i temi non coperti dal catalogo.
+
+Validazione di un piano, dalla radice del repo:
+
+```
+python3 scripts/validate_routing_plan.py ai-act-orchestrator/references/example-plan.json
+```
+
+Il validatore (solo libreria standard) controlla che le skill citate esistano, che l'ordine rispetti i prerequisiti della mappa, che ogni passo abbia un motivo concreto e prerequisiti con stato del vocabolario, che un passo con prerequisito `MANCANTE` o `DA_CONFERMARE` non sia pronto e dipenda da una domanda (massimo 3), che l'esito sia coerente e che il piano non contenga campi o frasi di conclusione. Limiti: non verifica che l'instradamento sia quello giusto, che i fatti dichiarati dall'utente siano veri né il merito giuridico; il controllo sulle frasi di conclusione è euristico. I [casi di prova](ai-act-orchestrator/references/test-cases.md) non sono ancora stati eseguiti con un agente isolato.
 
 ## Progetto e limiti
 
