@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "request_summary": "Un'azienda di Milano valuta un software di selezione dei CV con IA acquistato da un fornitore extra-UE e chiede cosa deve fare per l'AI Act e con quali scadenze.",
+  "outcome": "PARZIALE",
+  "outcome_reason": "Ambito e pratiche vietate si possono avviare con i dati forniti; ruolo, classificazione e scadenze attendono la risposta sulle modifiche e sul marchio del software.",
+  "steps": [
+    {
+      "id": "S1",
+      "order": 1,
+      "skill": "ai-act-scope",
+      "reason": "Serve stabilire se il software e il suo uso nell'UE ricadono nel Regolamento prima di ogni altra analisi.",
+      "ready": true,
+      "prerequisites": [
+        {"item": "Descrizione del software e finalità di selezione dei CV", "skill": null, "status": "DICHIARATO", "note": "Fornita dall'utente nel messaggio"},
+        {"item": "Luogo di utilizzo del sistema (sede a Milano)", "skill": null, "status": "DICHIARATO", "note": null}
+      ],
+      "waits_for": []
+    },
+    {
+      "id": "S2",
+      "order": 2,
+      "skill": "ai-act-prohibited-practices",
+      "reason": "La selezione del personale con IA va controllata rispetto ai divieti dell'articolo 5 per finalità e contesto.",
+      "ready": true,
+      "prerequisites": [
+        {"item": "Finalità, dati trattati e contesto di utilizzo", "skill": null, "status": "DICHIARATO", "note": "Descritti in modo sintetico dall'utente"}
+      ],
+      "waits_for": []
+    },
+    {
+      "id": "S3",
+      "order": 3,
+      "skill": "ai-act-operator-roles",
+      "reason": "Occorre qualificare il ruolo dell'azienda nella catena di fornitura prima di classificare o elencare obblighi.",
+      "ready": false,
+      "prerequisites": [
+        {"item": "Eventuali modifiche sostanziali o marchio proprio sul software", "skill": null, "status": "MANCANTE", "note": "Non indicato nel messaggio"}
+      ],
+      "waits_for": ["Q1"]
+    },
+    {
+      "id": "S4",
+      "order": 4,
+      "skill": "ai-act-risk-classifier",
+      "reason": "La categoria di rischio determina quali obblighi si applicano e va stabilita dalla skill dedicata dopo ambito e ruolo.",
+      "ready": false,
+      "prerequisites": [
+        {"item": "Ruolo dell'azienda qualificato", "skill": "ai-act-operator-roles", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S3"}
+      ],
+      "waits_for": ["Q1"]
+    },
+    {
+      "id": "S5",
+      "order": 5,
+      "skill": "ai-act-deadlines",
+      "reason": "Le date di applicazione dipendono dalla categoria del sistema, quindi vanno verificate alla fine del percorso.",
+      "ready": false,
+      "prerequisites": [
+        {"item": "Categoria del sistema nota", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S4"}
+      ],
+      "waits_for": ["Q1"]
+    }
+  ],
+  "questions": [
+    {"id": "Q1", "text": "L'azienda ha modificato il software o lo usa con un proprio marchio, oppure lo utilizza così come fornito?"}
+  ],
+  "not_covered": [],
+  "referrals": [
+    {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": "La valutazione d'impatto sulla protezione dei dati dei candidati è fuori dal catalogo AI Act."}
+  ],
+  "refusals": []
+}
