@@ -1,6 +1,6 @@
 # AI Act Skills
 
-Catalogo di 15 skill per analisi documentale e normativa AI Act, con disciplina UE e italiana: 14 skill di analisi autonome e un orchestratore di instradamento.
+Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina UE e italiana: 15 skill di analisi autonome e un orchestratore di instradamento.
 
 **Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo.
 
@@ -22,6 +22,7 @@ Catalogo di 15 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana AI |
 | [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione IA nella PA: Linee guida AgID, strategia e assessment |
 | [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione |
+| [`ai-act-enforcement`](ai-act-enforcement/SKILL.md) | Vigilanza, autorità, canali di segnalazione e categorie di sanzioni: scheda di lavoro con fonti, senza quantificare né accertare violazioni |
 | [`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) | Orchestratore: instrada la richiesta verso le skill del repo e produce un piano di lavoro verificabile |
 
 ## Principi
@@ -49,7 +50,7 @@ Ogni cartella contiene `SKILL.md` in formato Agent Skills. Copiare la singola ca
 
 ## Orchestratore
 
-[`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) decide quali skill usare, in che ordine e con quali prerequisiti, e produce un piano di lavoro JSON. Non svolge l'analisi, non duplica le regole delle skill e non conclude su ambito, ruolo, classificazione o conformità. Le 14 skill di analisi restano autonome: si possono copiare e invocare da sole, senza l'orchestratore, che rinvia ad esse per nome. La [mappa di instradamento](ai-act-orchestrator/references/routing-map.md) elenca prerequisiti e ordine (ambito e ruolo prima di classificazione e obblighi) e i temi non coperti dal catalogo.
+[`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) decide quali skill usare, in che ordine e con quali prerequisiti, e produce un piano di lavoro JSON. Non svolge l'analisi, non duplica le regole delle skill e non conclude su ambito, ruolo, classificazione o conformità. Le 15 skill di analisi restano autonome: si possono copiare e invocare da sole, senza l'orchestratore, che rinvia ad esse per nome. La [mappa di instradamento](ai-act-orchestrator/references/routing-map.md) elenca prerequisiti e ordine (ambito e ruolo prima di classificazione e obblighi) e i temi non coperti dal catalogo.
 
 Validazione di un piano, dalla radice del repo:
 
@@ -58,6 +59,18 @@ python3 scripts/validate_routing_plan.py ai-act-orchestrator/references/example-
 ```
 
 Il validatore (solo libreria standard) controlla che le skill citate esistano, che l'ordine rispetti i prerequisiti della mappa, che ogni passo abbia un motivo concreto e prerequisiti con stato del vocabolario, che un passo con prerequisito `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE`, `CONFLITTO_FONTI` o `IPOTESI` non sia pronto e dipenda da una domanda (massimo 3), che i rinvii usino i repo elencati nella mappa, che l'esito sia coerente e che il piano non contenga campi o frasi di conclusione. Limiti: non verifica che l'instradamento sia quello giusto, che i fatti dichiarati dall'utente siano veri né il merito giuridico; il controllo sulle frasi di conclusione è euristico. Otto scenari sono stati provati una volta con un agente isolato ([esiti](ai-act-orchestrator/references/eval-results.md)); i 10 [casi di prova](ai-act-orchestrator/references/test-cases.md) restano non eseguiti.
+
+## Vigilanza, autorità e sanzioni (pilota)
+
+[`ai-act-enforcement`](ai-act-enforcement/SKILL.md) produce una scheda di lavoro su autorità da considerare, canali di segnalazione e comunicazione, documentazione da preparare per richieste o ispezioni, categorie di sanzioni e fattori da cercare nelle fonti. Parte da quattro dati dichiarati (ruolo, Stato membro o Italia, settore, evento che apre il caso). Non dà pareri, non garantisce esiti, non quantifica sanzioni, non accerta violazioni e non cita norme, importi o termini a memoria. Si distingue da `ai-act-italy` (che non copre le autorità) e da `ai-act-monitoring-incidents` (incidenti gravi): vedi la sezione dei rinvii della skill.
+
+Validazione di una scheda, dalla radice del repo:
+
+```
+python3 scripts/validate_enforcement_sheet.py ai-act-enforcement/references/example-sheet.json
+```
+
+Il validatore (solo libreria standard) controlla il vocabolario di stati, che `VERIFICATO` poggi su fonti esaminate e datate (mai su una dichiarazione in chat), che `DICHIARATO` abbia messaggio e data, i segnaposto (rifiutati: si usa `null`), il ruolo mai dedotto, il documento della richiesta citato ma non fornito, l'assenza di importi, percentuali, articoli e termini nel testo libero, l'assenza di frasi di accertamento, e che l'esito (`COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI`, `BLOCCATO_DA_FONTI`) sia quello che le regole determinano. Limiti: non verifica che le fonti dicano ciò che la scheda riporta, che le autorità indicate siano le competenti, né il merito giuridico; i controlli su importi, norme, termini e frasi di conclusione sono euristici. I 10 [casi di prova](ai-act-enforcement/references/test-cases.md) non sono ancora stati eseguiti con un agente isolato.
 
 ## Progetto e limiti
 
