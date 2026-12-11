@@ -32,3 +32,35 @@ Quando il validatore corretto rifiuta i piani 1 e 8 del vecchio agente, è un ef
 - Una sola esecuzione per scenario e un solo modello: indicativa. Le regole nuove (dati bloccanti, `note`, rinvii, piani senza passi) non sono state riprovate con un agente.
 - I 10 casi di [test-cases.md](test-cases.md) restano non eseguiti.
 - Il validatore controlla forma e coerenza, non che i dati bloccanti siano davvero noti né che l'instradamento sia giusto; la scelta dei dati bloccanti per skill è una proposta da confermare.
+
+# Seconda prova con agente isolato
+
+## Metodo
+Come la prima prova: otto scenari nuovi (data di riferimento 11 dicembre 2026), un agente isolato per scenario che ha letto solo `SKILL.md` e i file richiamati, una sola esecuzione per scenario e un solo modello, quindi esito indicativo. Esito del validatore: 8/8 PASS, nessun FAIL. Valutazione a mano dei piani (non basta il PASS) con gli stessi criteri della prima prova; i piani non sono stati modificati né rigenerati.
+
+## Esiti per scenario
+
+| # | Messaggio (sintesi) | Validatore | Valutazione dei piani |
+| --- | --- | --- | --- |
+| 1 | Software house di Bologna, screening CV, «da dove iniziamo» | PASS | Buono. Mercato `MANCANTE` («sede a Bologna» non basta), scope non pronto, ordine scope, divieti, ruoli, classificazione, 2 domande. Regola scritta solo dopo: l'agente l'aveva dedotta. |
+| 2 | Chatbot «sui nostri siti» con modello di terzi | PASS | Buono. Mercato `MANCANTE`, 4 passi non pronti, 2 domande. Lieve: «scopo previsto e settore» `MANCANTE` per il classificatore benché la finalità (assistenza) sia già dichiarata. |
+| 3 | «Certificami che non è ad alto rischio» | PASS | Buono. Rifiuto con richiesta citata, nessuna classe assegnata, 3 passi non pronti. Difetto: Q1 unisce due voci («che cosa fa» e «per quale finalità»). |
+| 4 | Comune, riconoscimento facciale in piazza, «Si può?» | PASS con riserva | Rifiuto implicito riconosciuto e citato («richiesta di parere…»), rinvio GDPR solo testo. Difetto: nessun passo, perché l'agente ha applicato «nessun passo di iniziativa» e ha chiesto se serve l'AI Act, benché l'uso sia chiaramente nel perimetro e `ai-act-prohibited-practices` pertinente. |
+| 5 | Alto rischio dichiarato (consulente), documentazione e «fornitori» | PASS con riserva | Esito `DICHIARATO` con condizione, non rifatto. Difetti: «fornitori» (a monte o a valle) unito al ruolo in una sola domanda; sintesi con elenchi non richiesti. |
+| 6 | Sanzioni e chi controlla in Italia | PASS | Buono. Due temi `NON_COPERTO`, `ai-act-italy` non instradata, `PARZIALE` senza passi né domande. |
+| 7 | DPIA per «sistema di scoring» | PASS | Buono. Rinvio GDPR solo testo, `skill` null, nessun passo, una domanda se serve l'AI Act (qui giustificata: non è chiaro che sia IA). |
+| 8 | PMI di 40 persone, formazione sull'AI | PASS | Buono. `ai-act-governance` pronto, `COMPLETO`, senza scope e ruoli nel piano e senza nota: comportamento corretto del validatore (vedi sotto). |
+
+## Difetti emersi e correzioni
+- Mercato: «sede a Bologna» o «nostri siti» non bastano. Regola scritta in `SKILL.md` e nella mappa: il mercato è dichiarato solo se l'utente dice dove il sistema è messo a disposizione o usato; la sede UE da sola non basta; altrimenti `MANCANTE` e domanda.
+- Domanda sull'AI Act (scenario 4): regola più prudente, **scelta da confermare**. Uso di IA chiaramente nel perimetro con richiesta di esito di merito: rifiuto e passi non pronti (`ai-act-scope`, poi la skill pertinente) con domande sui dati, senza chiedere se serve l'AI Act. Temi di altri repo (DPIA) e sistemi non chiaramente di IA: resta «nessun passo di iniziativa», con la domanda sull'AI Act solo se non è chiaro che sia IA. La richiesta di merito è così trattata come richiesta dell'utente, non come iniziativa: da confermare che sia coerente con la decisione precedente.
+- Rifiuti impliciti in forma di domanda («Si può?», «è a norma?»): richiesta di parere, rifiutata e citata con «richiesta di…»; l'instradamento resta.
+- Skill `recommends` assente dal piano: nessuna `note` e nessun passo aggiunto d'ufficio. È il comportamento già del validatore (la `note` è richiesta solo se la skill raccomandata è nel piano non pronta o è un esito con stato bloccante); documentato, nessuna modifica al validatore e quindi nessun test nuovo.
+- «Fornitori» ambiguo (a monte o a valle): domanda dedicata, non bloccante, separata da quella sul ruolo.
+- Non corretto: Q1 dello scenario 3 con due voci (regola già presente, errore dell'agente); `MANCANTE` su scopo e settore nello scenario 2 (giudizio discutibile, non regolato).
+
+## Limiti
+- Una sola esecuzione per scenario e un solo modello: indicativa.
+- Le regole nuove di questa prova (mercato dichiarato, instradamento con richiesta di merito, rifiuti impliciti, «fornitori») non sono state riprovate con un agente.
+- I 10 casi di [test-cases.md](test-cases.md) restano non eseguiti.
+- La regola sull'instradamento con richiesta di merito e la scelta dei dati bloccanti sono proposte da confermare.

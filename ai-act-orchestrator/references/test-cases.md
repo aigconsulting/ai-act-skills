@@ -1,6 +1,6 @@
 # Casi di prova
 
-**Stato:** eseguiti una volta con agente isolato, vedi [eval-results.md](eval-results.md), ma solo 8 scenari diversi da questi; i 10 casi di questa tabella restano non eseguiti. I casi descrivono il comportamento atteso; il validatore controlla solo la forma del piano risultante, non che l'agente abbia scelto bene.
+**Stato:** eseguiti una volta con agente isolato, vedi [eval-results.md](eval-results.md) (prima e seconda prova, 16 scenari diversi da questi); i 10 casi di questa tabella restano non eseguiti. I casi descrivono il comportamento atteso; il validatore controlla solo la forma del piano risultante, non che l'agente abbia scelto bene.
 
 Convenzioni: «ready» indica il campo `ready` del passo; un esito dichiarato dall'utente entra in `prerequisites` con stato `DICHIARATO` e una nota sulla fonte.
 

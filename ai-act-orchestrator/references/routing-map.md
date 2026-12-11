@@ -26,8 +26,9 @@ Il contenuto deriva solo dalle sezioni «Competenza», «Input» e «Regole spec
 ## Regole generali sulla prontezza (`ready`)
 
 1. Regola unica: un passo non è pronto se un suo prerequisito è `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE`, `CONFLITTO_FONTI` o `IPOTESI` (vale la condizione più severa), oppure se un passo obbligatorio che lo precede nel piano non è pronto. `DICHIARATO` non blocca (ma non è verificato).
-2. I dati della colonna «Dati minimi» marcati **bloccanti** devono essere noti (nel messaggio o dichiarati dall'utente con nota) perché il passo sia pronto; quelli «non bloccanti» li chiede la skill stessa, e il passo può essere pronto anche senza. Un dato bloccante assente è un prerequisito `MANCANTE` (fatto, `skill: null`) e porta a una domanda. Un dato non fornito non è mai `DICHIARATO`. Il validatore non può verificare questa regola (non conosce i fatti): la applica chi compila il piano.
-3. `requires` blocca; `recommends` no. Se un passo è pronto ma un passo (o un esito) raccomandato prima non lo è, il passo porta una `note` che lo segnala; il validatore la richiede.
+2. Il mercato (dati minimi di `ai-act-scope`) è noto solo se l'utente dice dove il sistema è messo a disposizione o usato; la sede UE dell'organizzazione da sola, «i nostri siti» o «i nostri clienti» non bastano: `MANCANTE` e domanda. «Fornitori» ambiguo (a monte o a valle): domanda dedicata, non bloccante.
+3. I dati della colonna «Dati minimi» marcati **bloccanti** devono essere noti (nel messaggio o dichiarati dall'utente con nota) perché il passo sia pronto; quelli «non bloccanti» li chiede la skill stessa, e il passo può essere pronto anche senza. Un dato bloccante assente è un prerequisito `MANCANTE` (fatto, `skill: null`) e porta a una domanda. Un dato non fornito non è mai `DICHIARATO`. Il validatore non può verificare questa regola (non conosce i fatti): la applica chi compila il piano.
+4. `requires` blocca; `recommends` no. Se un passo è pronto ma un passo (o un esito) raccomandato prima non lo è, il passo porta una `note` che lo segnala; il validatore la richiede. Se la skill raccomandata non è nel piano, nessuna `note` e nessun passo aggiunto d'ufficio.
 
 Note di lettura:
 
@@ -44,6 +45,7 @@ Note di lettura:
 2. Un prerequisito obbligatorio ha uno stato bloccante (regola 1 sopra): il passo non è pronto e dipende da una domanda.
 3. La richiesta chiede una conclusione (conformità, certificazione, parere legale, classe di rischio): l'orchestratore rifiuta la conclusione e propone il passo di analisi della skill competente.
 4. Il tema è `NON_COPERTO` o appartiene a un altro repo: si indica solo come testo; nessun passo pronto.
+5. Un uso di IA chiaramente nel perimetro con richiesta di esito di merito («Si può?», «è a norma?»): rifiuto citato con «richiesta di…» e instradamento (`ai-act-scope`, poi la skill pertinente) con passi non pronti e domande sui dati mancanti, senza chiedere se serve l'AI Act. Resta «nessun passo di iniziativa» per i temi di altri repo (DPIA) e per i sistemi non chiaramente di IA, dove si può chiedere se serve l'AI Act. Scelta da confermare.
 
 ## Temi NON_COPERTO da nessuna skill del repo (lacune del catalogo)
 
