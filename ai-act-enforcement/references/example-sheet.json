@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "request_summary": "Un ente sanitario regionale dichiara di usare un sistema di supporto alla diagnosi acquistato da terzi e ha ricevuto una richiesta di informazioni da un'autorità; chiede quali autorità siano in gioco, cosa documentare e quali categorie di sanzioni esistano (esempio inventato).",
+  "subject_role": {"value": "deployer", "status": "DICHIARATO", "source_ids": [], "reference": "messaggio dell'utente del 2026-12-09", "note": null},
+  "jurisdiction": {"value": "italia", "status": "DICHIARATO", "source_ids": [], "reference": "messaggio dell'utente del 2026-12-09", "note": null},
+  "member_state": null,
+  "sector": {"value": "sanità pubblica regionale", "status": "DICHIARATO", "source_ids": [], "reference": "messaggio dell'utente del 2026-12-09", "note": null},
+  "trigger_event": {"value": "richiesta_autorita", "status": "DICHIARATO", "source_ids": [], "reference": "messaggio dell'utente del 2026-12-09, documento della richiesta non fornito", "note": null},
+  "request_document": {"name": "Richiesta di informazioni ricevuta dall'ente", "provided": false, "examined": false, "date": null},
+  "response_deadline": {"value": null, "status": "MANCANTE", "source_ids": [], "reference": null, "note": null},
+  "sources": [
+    {"id": "F1", "kind": "testo_regolamento", "title": "Testo consolidato del regolamento sull'intelligenza artificiale (EUR-Lex)", "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng", "version_or_date": "consolidato indicato nell'URL", "consulted_on": "2026-12-10", "examined": true, "locator": null},
+    {"id": "F2", "kind": "atto_nazionale", "title": "Legge italiana sull'intelligenza artificiale (Normattiva)", "url": "https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED", "version_or_date": null, "consulted_on": null, "examined": false, "locator": null}
+  ],
+  "authorities": [
+    {"category": "vigilanza_mercato", "value": null, "status": "DA_CONFERMARE", "source_ids": ["F1"], "reference": null, "note": "Il regolamento prevede una categoria di autorità di vigilanza del mercato; la designazione in Italia va verificata nell'atto nazionale F2, non ancora consultato."},
+    {"category": "autorita_notificante", "value": null, "status": "NON_APPLICABILE", "source_ids": [], "reference": null, "note": "Il soggetto dichiara di essere deployer e non di operare come organismo di valutazione della conformità."},
+    {"category": "ufficio_ia_ue", "value": null, "status": "MANCANTE", "source_ids": [], "reference": null, "note": null},
+    {"category": "protezione_dati", "value": null, "status": "DA_CONFERMARE", "source_ids": [], "reference": null, "note": "Se il sistema tratta dati personali sanitari, verificare il ruolo del Garante sulla base degli atti nazionali."},
+    {"category": "autorita_settoriale", "value": null, "status": "DA_CONFERMARE", "source_ids": [], "reference": null, "note": "Per il settore sanitario verificare se esistono autorità settoriali coinvolte negli atti nazionali."},
+    {"category": "tutela_diritti_fondamentali", "value": null, "status": "MANCANTE", "source_ids": [], "reference": null, "note": null}
+  ],
+  "channels": [
+    {"kind": "risposta_a_richiesta_autorita", "value": null, "status": "NON_VERIFICABILE", "source_ids": [], "reference": null, "note": "Il canale di risposta è indicato nella richiesta, che non è stata fornita."}
+  ],
+  "documentation": [
+    {"kind": "ruoli_e_responsabilita", "value": "Individuare un referente interno per i rapporti con l'autorità", "status": "PROPOSTA", "source_ids": [], "reference": null, "note": null},
+    {"kind": "comunicazioni_con_autorita", "value": "Conservare la richiesta ricevuta e ogni scambio successivo con data e mittente", "status": "PROPOSTA", "source_ids": [], "reference": null, "note": null}
+  ],
+  "sanction_categories": [
+    {"label": "Categorie di sanzioni previste dal regolamento e dagli atti nazionali", "value": null, "status": "DA_CONFERMARE", "source_ids": ["F1"], "reference": null, "note": "Estrarre le categorie dal capo sulle sanzioni del testo F1 e dagli atti nazionali F2, senza quantificarle."}
+  ],
+  "sanction_factors": [
+    {"group": "cooperazione_con_autorita", "value": null, "status": "DA_CONFERMARE", "source_ids": ["F1"], "reference": null, "note": "Verificare nel testo F1 se e come la cooperazione con l'autorità è un fattore da considerare."}
+  ],
+  "questions": [],
+  "referrals": [
+    {"skill": "ai-act-italy", "note": "La disciplina italiana per settore e gli atti attuativi si consultano con la skill sulla normativa italiana, che non copre le autorità."}
+  ],
+  "refusals": [],
+  "outcome": "PARZIALE",
+  "outcome_reason": "Dati minimi presenti, ma il documento della richiesta non è stato fornito e l'atto nazionale non è ancora esaminato."
+}
