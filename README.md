@@ -50,7 +50,7 @@ Ogni cartella contiene `SKILL.md` in formato Agent Skills. Copiare la singola ca
 
 ## Orchestratore
 
-[`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) decide quali skill usare, in che ordine e con quali prerequisiti, e produce un piano di lavoro JSON. Non svolge l'analisi, non duplica le regole delle skill e non conclude su ambito, ruolo, classificazione o conformità. Le 14 skill di analisi restano autonome: si possono copiare e invocare da sole, senza l'orchestratore, che rinvia ad esse per nome. La [mappa di instradamento](ai-act-orchestrator/references/routing-map.md) elenca prerequisiti e ordine (ambito e ruolo prima di classificazione e obblighi) e i temi non coperti dal catalogo.
+[`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) decide quali skill usare, in che ordine e con quali prerequisiti, e produce un piano di lavoro JSON. Non svolge l'analisi, non duplica le regole delle skill e non conclude su ambito, ruolo, classificazione o conformità. Le 15 skill di analisi restano autonome: si possono copiare e invocare da sole, senza l'orchestratore, che rinvia ad esse per nome. La [mappa di instradamento](ai-act-orchestrator/references/routing-map.md) elenca prerequisiti e ordine (ambito e ruolo prima di classificazione e obblighi) e i temi non coperti dal catalogo.
 
 Validazione di un piano, dalla radice del repo:
 

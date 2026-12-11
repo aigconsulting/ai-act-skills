@@ -60,7 +60,7 @@ class ExampleAndMap(Rule):
     def test_map_matches_repo(self):
         self.assertEqual(vrp.check_map(ROUTING), [])
         self.assertEqual(sorted(ROUTING), vrp.repo_skills())
-        self.assertEqual(len(vrp.repo_skills()), 14)
+        self.assertEqual(len(vrp.repo_skills()), 15)
 
     def test_map_out_of_sync_is_rejected(self):
         with tempfile.TemporaryDirectory() as d:
@@ -92,6 +92,70 @@ class ExampleAndMap(Rule):
         import re
         for name in set(re.findall(r"`(ai-act-[a-z-]+)`", text)):
             self.assertIn(name, vrp.repo_skills() + ["ai-act-orchestrator"])
+
+
+class EnforcementRouting(Rule):
+    """Instradamento di vigilanza, autorità e sanzioni verso ai-act-enforcement."""
+    MIN = ("Ruolo dichiarato dal soggetto", "Giurisdizione dichiarata (Italia o altro Stato membro)",
+           "Settore in cui il sistema è usato", "Evento che apre il caso (richiesta, segnalazione, nessuno)")
+
+    def prereqs(self, status="DICHIARATO", missing=()):
+        return [{"item": t, "skill": None, "status": "MANCANTE" if t in missing else status, "note": None} for t in self.MIN]
+
+    def test_map_has_enforcement_without_requires(self):
+        self.assertEqual(ROUTING["ai-act-enforcement"], {"requires": [], "recommends": []})
+
+    def test_map_no_longer_lists_sanctions_as_not_covered(self):
+        text = (ROOT / "ai-act-orchestrator" / "references" / "routing-map.md").read_text(encoding="utf-8")
+        not_covered = text.split("## Temi NON_COPERTO")[1].split("## Repo di rinvio")[0]
+        self.assertNotIn("Sanzioni, poteri", not_covered)
+        self.assertNotIn("Autorità di vigilanza e assetto", not_covered)
+        self.assertIn("sandbox", not_covered)
+
+    def test_accepted_ready_with_four_declared_minimums(self):
+        self.assertValid(simple([step("S1", 1, "ai-act-enforcement", prereqs=self.prereqs())]))
+
+    def test_accepted_alone_without_scope_or_roles(self):
+        plan = simple([step("S1", 1, "ai-act-enforcement", prereqs=self.prereqs())])
+        self.assertValid(plan)
+
+    def test_accepted_not_ready_with_question_per_missing_minimum(self):
+        q = [{"id": "Q1", "text": "Qual è il ruolo dichiarato del soggetto?"}]
+        plan = simple([step("S1", 1, "ai-act-enforcement", ready=False,
+                            prereqs=self.prereqs(missing=(self.MIN[0],)), waits=["Q1"])],
+                      outcome="BLOCCATO_DA_DATI", reason="Manca il ruolo dichiarato dal soggetto.", questions=q)
+        self.assertValid(plan)
+
+    def test_rejected_ready_with_missing_minimum(self):
+        for i in range(4):
+            plan = simple([step("S1", 1, "ai-act-enforcement", prereqs=self.prereqs(missing=(self.MIN[i],)))])
+            self.assertRejected(plan, "ready=true con prerequisito")
+
+    def test_rejected_not_ready_without_question(self):
+        plan = simple([step("S1", 1, "ai-act-enforcement", ready=False, prereqs=self.prereqs(missing=(self.MIN[1],)))],
+                      outcome="BLOCCATO_DA_DATI", reason="Manca la giurisdizione dichiarata.",
+                      questions=[{"id": "Q1", "text": "In quale Stato membro opera il soggetto?"}])
+        self.assertRejected(plan, "senza domanda")
+
+    def test_accepted_with_sandbox_not_covered_and_refusal(self):
+        q = [{"id": "Q1", "text": "Qual è il ruolo dichiarato del soggetto?"}]
+        plan = simple([step("S1", 1, "ai-act-enforcement", ready=False,
+                            prereqs=self.prereqs(missing=self.MIN), waits=["Q1"])],
+                      outcome="BLOCCATO_DA_DATI", reason="Mancano i dati minimi della scheda su vigilanza e sanzioni.",
+                      questions=q,
+                      not_covered=[{"topic": "Sandbox regolatoria", "reason": "Nessuna skill del repo copre le sandbox."}],
+                      refusals=[{"request": "richiesta di valutare quanto si rischia", "reason": "La scheda non quantifica sanzioni."}])
+        self.assertValid(plan)
+
+    def test_rejected_enforcement_as_referral(self):
+        plan = simple([], outcome="PARZIALE", reason="Rinvio di prova senza passi",
+                      referrals=[{"repo": "ai-act-enforcement", "skill": None, "note": "Vigilanza e sanzioni, rinvio di prova."}])
+        self.assertRejected(plan, "referral_repos")
+
+    def test_test_case_4_routes_sanctions(self):
+        text = (ROOT / "ai-act-orchestrator" / "references" / "test-cases.md").read_text(encoding="utf-8")
+        row4 = [l for l in text.splitlines() if l.startswith("| 4 |")][0]
+        self.assertIn("ai-act-enforcement", row4)
 
 
 class SkillsExist(Rule):

@@ -22,6 +22,7 @@ Il contenuto deriva solo dalle sezioni «Competenza», «Input» e «Regole spec
 | Disciplina italiana (L. 132/2025) per settore e atti attuativi | [`ai-act-italy`](../../ai-act-italy/SKILL.md) | nessuno | scope | **bloccante**: settore; non bloccanti: data, fatti del caso |
 | Adozione dell'IA nella PA: Linee guida AgID, strategia, rischi, controlli | [`ai-act-agid-pa`](../../ai-act-agid-pa/SKILL.md) | nessuno | scope, operator-roles | **bloccante**: soggetto giuridico; non bloccanti: competenze, inventario sistemi, ruolo per ciascun sistema (la skill tratta il comune senza inventario come caso limite) |
 | Calendario di applicazione, norme transitorie, provvedimenti modificativi | [`ai-act-deadlines`](../../ai-act-deadlines/SKILL.md) | nessuno | scope, operator-roles, risk-classifier | **bloccante**: categoria, solo se la richiesta chiede scadenze per categoria; non bloccante: data di riferimento |
+| Vigilanza e autorità da considerare, canali di segnalazione e comunicazione, documentazione per richieste o ispezioni, categorie di sanzioni e fattori (scheda di lavoro, senza quantificare né accertare violazioni) | [`ai-act-enforcement`](../../ai-act-enforcement/SKILL.md) | nessuno (il ruolo è dichiarato dal soggetto, non qualificato da `ai-act-operator-roles`) | nessuno | **bloccanti**: ruolo dichiarato (fornitore, deployer o altro), giurisdizione (Italia o altro Stato membro), settore, evento che apre il caso (richiesta dell'autorità, segnalazione, nessuno); con una richiesta dell'autorità il documento è non bloccante (la skill lo registra come non fornito) |
 
 ## Regole generali sulla prontezza (`ready`)
 
@@ -36,6 +37,7 @@ Note di lettura:
 - «Preferibile prima» non è bloccante per la presenza del prerequisito, ma se entrambe le skill sono nel piano l'ordine indicato è obbligatorio.
 - `ai-act-agid-pa`, `ai-act-italy` e `ai-act-governance` non hanno prerequisiti obbligatori (per `ai-act-agid-pa` è coerente con la skill: ambito e ruolo sono solo `recommends`, perché la skill verifica ruolo e applicabilità da sé e tratta il caso senza inventario). Possono quindi essere pronti mentre scope e ruolo non lo sono, con la `note` della regola 3: `ai-act-governance` e `ai-act-italy` dichiarano che il percorso PA completo è la skill autonoma `ai-act-agid-pa`, «non è una dipendenza obbligatoria».
 - Ordine tipico per una richiesta ampia su un sistema: scope, prohibited-practices, operator-roles, risk-classifier, poi (secondo l'esito dichiarato dalla skill di classificazione) high-risk-controls, conformity, fria, transparency, gpai, monitoring-incidents, governance, italy / agid-pa, deadlines per ultima.
+- `ai-act-enforcement` non ha prerequisiti obbligatori né raccomandati: il ruolo è dichiarato dal soggetto e non qualificato. Sovrapposizioni lette dalle SKILL: `ai-act-italy` non copre le autorità (si instrada solo per la disciplina italiana per settore, non per chi vigila); `ai-act-monitoring-incidents` tratta gli incidenti gravi e le relative comunicazioni (si instrada per quelli); `ai-act-enforcement` copre autorità, canali, documentazione per richieste e ispezioni e categorie di sanzioni, e rinvia a quelle due per i temi di loro competenza. Se la richiesta tocca sia un incidente sia le autorità, i due passi sono indipendenti e l'ordine non è vincolato.
 - Se l'esito della classificazione non è ancora noto, i passi che lo richiedono non sono pronti: si chiede il minimo e si instrada dopo l'esecuzione di `ai-act-risk-classifier`.
 
 ## Quando fermarsi
@@ -51,8 +53,6 @@ Note di lettura:
 
 | Tema | Nota |
 | --- | --- |
-| Sanzioni, poteri delle autorità di vigilanza e procedure di controllo (Capi XII-XIII dell'AI Act) | nessuna skill; le competenze sono solo di mappatura degli obblighi |
-| Autorità di vigilanza e assetto istituzionale in Italia | `ai-act-italy` mappa articoli della L. 132/2025 per settore e atti attuativi emanati, ma non dichiara di coprire autorità, poteri o procedure di vigilanza: non si instrada; si può proporre `ai-act-italy` solo se l'utente chiede la disciplina italiana per settore |
 | Spazi di sperimentazione normativa (sandbox) e prove in condizioni reali (Capo VI) | nessuna skill |
 | Norme armonizzate, specifiche comuni, codici di condotta volontari | citati solo dove le skill rinviano a «Allegati pertinenti»; nessuna skill dedicata |
 | Diritti dell'interessato, reclami e ricorsi (artt. 85-86) | nessuna skill dedicata |
@@ -91,7 +91,8 @@ I rinvii ad altri repo usano solo i nomi di repo dell'elenco `referral_repos` ne
     "ai-act-governance": {"requires": [], "recommends": ["ai-act-scope", "ai-act-operator-roles"]},
     "ai-act-italy": {"requires": [], "recommends": ["ai-act-scope"]},
     "ai-act-agid-pa": {"requires": [], "recommends": ["ai-act-scope", "ai-act-operator-roles"]},
-    "ai-act-deadlines": {"requires": [], "recommends": ["ai-act-scope", "ai-act-operator-roles", "ai-act-risk-classifier"]}
+    "ai-act-deadlines": {"requires": [], "recommends": ["ai-act-scope", "ai-act-operator-roles", "ai-act-risk-classifier"]},
+    "ai-act-enforcement": {"requires": [], "recommends": []}
   }
 }
 ```
