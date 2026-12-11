@@ -57,7 +57,7 @@ Validazione di un piano, dalla radice del repo:
 python3 scripts/validate_routing_plan.py ai-act-orchestrator/references/example-plan.json
 ```
 
-Il validatore (solo libreria standard) controlla che le skill citate esistano, che l'ordine rispetti i prerequisiti della mappa, che ogni passo abbia un motivo concreto e prerequisiti con stato del vocabolario, che un passo con prerequisito `MANCANTE` o `DA_CONFERMARE` non sia pronto e dipenda da una domanda (massimo 3), che l'esito sia coerente e che il piano non contenga campi o frasi di conclusione. Limiti: non verifica che l'instradamento sia quello giusto, che i fatti dichiarati dall'utente siano veri né il merito giuridico; il controllo sulle frasi di conclusione è euristico. I [casi di prova](ai-act-orchestrator/references/test-cases.md) non sono ancora stati eseguiti con un agente isolato.
+Il validatore (solo libreria standard) controlla che le skill citate esistano, che l'ordine rispetti i prerequisiti della mappa, che ogni passo abbia un motivo concreto e prerequisiti con stato del vocabolario, che un passo con prerequisito `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE`, `CONFLITTO_FONTI` o `IPOTESI` non sia pronto e dipenda da una domanda (massimo 3), che i rinvii usino i repo elencati nella mappa, che l'esito sia coerente e che il piano non contenga campi o frasi di conclusione. Limiti: non verifica che l'instradamento sia quello giusto, che i fatti dichiarati dall'utente siano veri né il merito giuridico; il controllo sulle frasi di conclusione è euristico. Otto scenari sono stati provati una volta con un agente isolato ([esiti](ai-act-orchestrator/references/eval-results.md)); i 10 [casi di prova](ai-act-orchestrator/references/test-cases.md) restano non eseguiti.
 
 ## Progetto e limiti
 

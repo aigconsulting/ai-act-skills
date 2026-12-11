@@ -56,7 +56,8 @@
       "reason": "Le date di applicazione dipendono dalla categoria del sistema, quindi vanno verificate alla fine del percorso.",
       "ready": false,
       "prerequisites": [
-        {"item": "Categoria del sistema nota", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S4"}
+        {"item": "Categoria del sistema nota", "skill": null, "status": "MANCANTE", "note": "Le scadenze dipendono dalla categoria; l'esito del passo S4 non c'è ancora"},
+        {"item": "Esito della classificazione del rischio", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S4"}
       ],
       "waits_for": ["Q1"]
     }
@@ -66,7 +67,7 @@
   ],
   "not_covered": [],
   "referrals": [
-    {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": "La valutazione d'impatto sulla protezione dei dati dei candidati è fuori dal catalogo AI Act."}
+    {"repo": "GDPR-skills", "skill": null, "note": "La valutazione d'impatto sulla protezione dei dati dei candidati è fuori dal catalogo AI Act."}
   ],
   "refusals": []
 }

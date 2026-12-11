@@ -22,7 +22,11 @@ STATUSES = {
 }
 OUTCOMES = {"COMPLETO", "PARZIALE", "BLOCCATO_DA_DATI", "BLOCCATO_DA_FONTI"}
 PLAN_OUTCOMES = {"COMPLETO", "PARZIALE", "BLOCCATO_DA_DATI"}
-BLOCKING = {"MANCANTE", "DA_CONFERMARE"}
+# Regola unica su `ready`: un prerequisito con uno di questi stati rende il passo non pronto.
+BLOCKING = {"MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "IPOTESI"}
+# Testi che citano la richiesta dell'utente: non sono controllati sulle frasi di conclusione
+# (il resto dei testi liberi sì). Percorsi come in _walk_values.
+QUOTED_PATHS = (re.compile(r"^\$\.request_summary$"), re.compile(r"^\$\.refusals\[\d+\]\.request$"))
 MAX_QUESTIONS = 3
 PLACEHOLDERS = {
     "n.d.", "n.d", "nd", "n/a", "na", "non indicato", "non indicata", "tbd", "todo", "da definire",
@@ -71,6 +75,29 @@ def load_routing_map(root=ROOT):
     if not isinstance(skills, dict):
         raise ValueError(f"{MAP_PATH}: chiave 'skills' assente")
     return skills
+
+
+def load_referral_repos(root=ROOT):
+    """Repo di rinvio dichiarati nella mappa: {nome repo: [nomi di skill verificati, di norma vuoto]}."""
+    path = pathlib.Path(root) / MAP_PATH
+    text = path.read_text(encoding="utf-8")
+    m = re.search(r"```json routing-map\n(.*?)\n```", text, re.DOTALL)
+    if not m:
+        raise ValueError(f"{MAP_PATH}: blocco 'json routing-map' assente")
+    repos = json.loads(m.group(1)).get("referral_repos")
+    if not isinstance(repos, dict) or not repos:
+        raise ValueError(f"{MAP_PATH}: chiave 'referral_repos' assente o vuota")
+    return repos
+
+
+def check_referral_repos(repos):
+    errs = []
+    for name, skills in repos.items():
+        if not isinstance(skills, list) or not all(isinstance(x, str) for x in skills):
+            errs.append(f"mappa: referral_repos.{name} deve essere un elenco di nomi di skill (anche vuoto)")
+        if name == THIS_REPO:
+            errs.append(f"mappa: referral_repos non può contenere il repo corrente '{name}'")
+    return errs
 
 
 def check_map(routing, root=ROOT):
@@ -144,6 +171,8 @@ def _walk_values(node, path, errors):
         for i, v in enumerate(node):
             _walk_values(v, f"{path}[{i}]", errors)
     elif isinstance(node, str):
+        if any(q.match(path) for q in QUOTED_PATHS):
+            return
         for sentence in re.split(r"(?<=[.;!?])\s+", node):
             if CONDITIONAL_HINT.search(sentence):
                 continue
@@ -157,13 +186,15 @@ def _is_list(x):
     return isinstance(x, list)
 
 
-def validate(plan, root=ROOT, routing=None):
+def validate(plan, root=ROOT, routing=None, referral_repos=None):
     """Restituisce la lista degli errori (vuota = piano valido)."""
     errs = []
     if not isinstance(plan, dict):
         return ["il piano deve essere un oggetto JSON"]
     if routing is None:
         routing = load_routing_map(root)
+    if referral_repos is None:
+        referral_repos = load_referral_repos(root)
     real = set(repo_skills(root))
 
     _walk_keys(plan, "$", errs)
@@ -223,7 +254,6 @@ def validate(plan, root=ROOT, routing=None):
 
     # --- passi
     step_index = {}   # skill -> posizione
-    blocking = {}     # posizione -> ha un prerequisito MANCANTE o DA_CONFERMARE
     ids = []
     ready_by_skill = {}
     orders = []
@@ -262,14 +292,16 @@ def validate(plan, root=ROOT, routing=None):
         cond = s.get("condition")
         if cond is not None and not meaningful(cond, min_words=3, min_chars=15):
             errs.append(f"{where}.condition: usare null invece di un segnaposto, oppure descrivere la condizione")
-        extra = set(s) - {"id", "order", "skill", "reason", "ready", "prerequisites", "waits_for", "condition"}
+        note_s = s.get("note")
+        if note_s is not None and not meaningful(note_s, min_words=3, min_chars=15):
+            errs.append(f"{where}.note: usare null invece di un segnaposto, oppure scrivere la nota")
+        extra = set(s) - {"id", "order", "skill", "reason", "ready", "prerequisites", "waits_for", "condition", "note"}
         if extra:
             errs.append(f"{where}: campi non previsti {sorted(extra)}")
         for w in waits:
             if w not in qids:
                 errs.append(f"{where}.waits_for: domanda '{w}' inesistente")
             used_questions.add(w)
-        blocking_here = False
         for j, p in enumerate(prereqs):
             pw = f"{where}.prerequisites[{j}]"
             if not isinstance(p, dict):
@@ -278,8 +310,6 @@ def validate(plan, root=ROOT, routing=None):
                 errs.append(f"{pw}.item: descrizione assente o segnaposto")
             if p.get("status") not in STATUSES:
                 errs.append(f"{pw}.status: '{p.get('status')}' fuori dal vocabolario skills-core")
-            elif p["status"] in BLOCKING:
-                blocking_here = True
             ps = p.get("skill")
             if ps is not None and ps not in real:
                 errs.append(f"{pw}.skill: '{ps}' non esiste nel repo (usare null per prerequisiti che sono fatti)")
@@ -289,7 +319,6 @@ def validate(plan, root=ROOT, routing=None):
             extra = set(p) - {"item", "skill", "status", "note"}
             if extra:
                 errs.append(f"{pw}: campi non previsti {sorted(extra)}")
-        blocking[i] = blocking_here
 
     # ordine consecutivo
     if all(isinstance(o, int) and not isinstance(o, bool) for o in orders):
@@ -307,9 +336,21 @@ def validate(plan, root=ROOT, routing=None):
         prereqs = [p for p in s.get("prerequisites", []) if isinstance(p, dict)] if _is_list(s.get("prerequisites")) else []
         by_skill = {p.get("skill"): p for p in prereqs if p.get("skill")}
         dependent_not_ready = False
-        for dep in rule.get("recommends", []):
+        recommends = rule.get("recommends", [])
+        requires = rule.get("requires", [])
+        # blocca `ready`: fatti (skill null), prerequisiti obbligatori o non mappati con stato severo;
+        # un esito solo raccomandato non blocca (ma va segnalato in nota se non pronto).
+        blocking_here = any(
+            p.get("status") in BLOCKING and (p.get("skill") is None or p.get("skill") not in recommends or p.get("skill") in requires)
+            for p in prereqs
+        )
+        rec_not_ready = any(p.get("status") in BLOCKING and p.get("skill") in recommends and p.get("skill") not in requires
+                            for p in prereqs)
+        for dep in recommends:
             if dep in step_index and step_index[dep] > i:
                 errs.append(f"{where}: ordine errato, '{dep}' deve precedere")
+            elif dep in step_index and isinstance(steps[step_index[dep]], dict) and steps[step_index[dep]].get("ready") is False:
+                rec_not_ready = True
         for dep in rule.get("requires", []):
             entry = by_skill.get(dep)
             if dep in step_index:
@@ -326,15 +367,17 @@ def validate(plan, root=ROOT, routing=None):
                     errs.append(f"{where}: prerequisito '{dep}' già noto richiede una nota sulla fonte (l'utente lo dichiara)")
         ready = s.get("ready")
         if ready is True:
-            if blocking.get(i):
-                errs.append(f"{where}: ready=true con prerequisito MANCANTE o DA_CONFERMARE")
+            if blocking_here:
+                errs.append(f"{where}: ready=true con prerequisito {'/'.join(sorted(BLOCKING))} (regola unica: vale la condizione più severa)")
+            if rec_not_ready and not meaningful(s.get("note"), min_words=3, min_chars=15):
+                errs.append(f"{where}: ready=true ma un passo o esito consigliato prima non è pronto: serve `note` che lo segnali")
             if dependent_not_ready:
                 errs.append(f"{where}: ready=true ma un prerequisito del piano non è pronto")
             if s.get("waits_for"):
                 errs.append(f"{where}: ready=true non può attendere domande")
         elif ready is False:
-            if not (blocking.get(i) or dependent_not_ready):
-                errs.append(f"{where}: ready=false senza prerequisito bloccante (MANCANTE/DA_CONFERMARE o passo precedente non pronto)")
+            if not (blocking_here or dependent_not_ready):
+                errs.append(f"{where}: ready=false senza prerequisito bloccante (stato {'/'.join(sorted(BLOCKING))} su un fatto o un prerequisito obbligatorio, oppure passo obbligatorio precedente non pronto)")
             if not s.get("waits_for"):
                 errs.append(f"{where}: passo non pronto senza domanda in questions (waits_for vuoto)")
 
@@ -365,8 +408,14 @@ def validate(plan, root=ROOT, routing=None):
             errs.append(f"{w}.repo: nome del repo assente o segnaposto")
         elif repo.strip() == THIS_REPO:
             errs.append(f"{w}.repo: un rinvio al repo corrente non è un rinvio, è un passo")
-        if rskill is not None and (not meaningful(rskill, min_chars=3) or rskill in real):
-            errs.append(f"{w}.skill: nome assente/segnaposto (usare null se ignoto) o skill di questo repo")
+        elif repo.strip() not in referral_repos:
+            errs.append(f"{w}.repo: '{repo}' non è nell'elenco dei repo di rinvio della mappa (referral_repos): niente nomi dalla memoria")
+        if rskill is not None:
+            known_skills = referral_repos.get(str(repo).strip(), []) if isinstance(repo, str) else []
+            if not meaningful(rskill, min_chars=3) or rskill in real:
+                errs.append(f"{w}.skill: nome assente/segnaposto (usare null se ignoto) o skill di questo repo")
+            elif rskill not in known_skills:
+                errs.append(f"{w}.skill: '{rskill}' non è verificabile nella mappa: usare null (il nome della skill di un altro repo non si inventa)")
         if not meaningful(r.get("note"), min_words=3, min_chars=15):
             errs.append(f"{w}.note: motivo del rinvio assente o segnaposto")
         extra = set(r) - {"repo", "skill", "note"}
@@ -399,15 +448,22 @@ def validate(plan, root=ROOT, routing=None):
         if leftovers:
             errs.append("outcome COMPLETO: con temi non coperti o rinvii l'esito è PARZIALE")
     elif outcome == "PARZIALE":
-        if n_ready == 0:
-            errs.append("outcome PARZIALE: serve almeno un passo pronto (altrimenti BLOCCATO_DA_DATI)")
-        if n_not_ready == 0 and not leftovers:
-            errs.append("outcome PARZIALE: nessun passo in attesa né tema non coperto (sarebbe COMPLETO)")
+        if not steps:
+            # piano senza passi: solo rifiuto, fuori dominio, tema non coperto o rinvio, senza domande
+            if questions:
+                errs.append("outcome PARZIALE senza passi: con domande aperte l'esito è BLOCCATO_DA_DATI")
+            if not (leftovers or refusals):
+                errs.append("outcome PARZIALE senza passi: serve almeno un tema non coperto, un rinvio o un rifiuto")
+        else:
+            if n_ready == 0:
+                errs.append("outcome PARZIALE: serve almeno un passo pronto (altrimenti BLOCCATO_DA_DATI)")
+            if n_not_ready == 0 and not leftovers:
+                errs.append("outcome PARZIALE: nessun passo in attesa né tema non coperto (sarebbe COMPLETO)")
     elif outcome == "BLOCCATO_DA_DATI":
         if n_ready:
             errs.append("outcome BLOCCATO_DA_DATI: nessun passo può essere pronto")
-        if not questions and not (not steps and (leftovers or refusals)):
-            errs.append("outcome BLOCCATO_DA_DATI: servono domande (massimo 3) oppure nessun passo con temi non coperti, rinvii o rifiuti")
+        if not questions:
+            errs.append("outcome BLOCCATO_DA_DATI: servono domande (massimo 3); senza domande e senza passi pronti l'esito è PARZIALE (solo rifiuti, temi non coperti o rinvii)")
     return errs
 
 
@@ -425,7 +481,12 @@ def main(argv):
     except (OSError, ValueError, json.JSONDecodeError) as e:
         print(f"ERRORE mappa di instradamento: {e}", file=sys.stderr)
         return 2
-    errs = check_map(routing) + validate(plan, routing=routing)
+    try:
+        repos = load_referral_repos()
+    except (OSError, ValueError, json.JSONDecodeError) as e:
+        print(f"ERRORE mappa di instradamento: {e}", file=sys.stderr)
+        return 2
+    errs = check_map(routing) + check_referral_repos(repos) + validate(plan, routing=routing, referral_repos=repos)
     for e in errs:
         print("ERRORE", e)
     print("FAIL" if errs else "PASS", f"({len(errs)} errori)")

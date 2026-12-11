@@ -87,7 +87,8 @@ class ExampleAndMap(Rule):
         text = (ROOT / "ai-act-orchestrator" / "references" / "test-cases.md").read_text(encoding="utf-8")
         rows = [l for l in text.splitlines() if l[:1] == "|" and l.split("|")[1].strip().isdigit()]
         self.assertEqual(len(rows), 10)
-        self.assertIn("non ancora eseguiti con un agente isolato", text)
+        self.assertIn("eseguiti una volta con agente isolato", text)
+        self.assertIn("restano non eseguiti", text)
         import re
         for name in set(re.findall(r"`(ai-act-[a-z-]+)`", text)):
             self.assertIn(name, vrp.repo_skills() + ["ai-act-orchestrator"])
@@ -266,7 +267,7 @@ class NoConclusions(Rule):
             self.assertValid(p)
 
     def test_refusal_is_accepted(self):
-        plan = simple([], outcome="BLOCCATO_DA_DATI", reason="Richiesta di certificazione non instradabile.",
+        plan = simple([], outcome="PARZIALE", reason="Richiesta di certificazione non instradabile.",
                       refusals=[{"request": "Dichiarazione di conformità firmata", "reason": "Le skill non rilasciano certificazioni né pareri legali."}])
         self.assertValid(plan)
 
@@ -333,7 +334,7 @@ class OutcomeRules(Rule):
 
 class NotCoveredAndReferrals(Rule):
     def out(self, **kw):
-        return simple([], outcome="BLOCCATO_DA_DATI", reason="Nessuna skill del repo è instradabile.", **kw)
+        return simple([], outcome="PARZIALE", reason="Nessuna skill del repo è instradabile.", **kw)
 
     def test_not_covered_accepted(self):
         self.assertValid(self.out(not_covered=[{"topic": "Sanzioni e vigilanza", "reason": "Nessuna skill del repo copre questo tema."}]))
@@ -343,11 +344,10 @@ class NotCoveredAndReferrals(Rule):
         self.assertRejected(self.out(not_covered=[{"topic": "n.d.", "reason": "Nessuna skill del repo copre questo tema."}]), "topic")
 
     def test_referral_text_only_accepted(self):
-        self.assertValid(self.out(referrals=[{"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": "La DPIA è trattata in un altro repo AIG."}]))
         self.assertValid(self.out(referrals=[{"repo": "GDPR-skills", "skill": None, "note": "La DPIA è trattata in un altro repo AIG."}]))
 
     def test_referral_with_link_or_ready_rejected(self):
-        r = {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": "La DPIA è trattata in un altro repo AIG."}
+        r = {"repo": "GDPR-skills", "skill": None, "note": "La DPIA è trattata in un altro repo AIG."}
         self.assertRejected(self.out(referrals=[dict(r, ready=True)]), "solo testo")
         self.assertRejected(self.out(referrals=[dict(r, skill="../GDPR-skills/gdpr-dpia/SKILL.md")]), "link o percorsi")
         self.assertRejected(self.out(referrals=[dict(r, note="Vedi https://github.com/aigconsulting/GDPR-skills per la DPIA.")]), "link o percorsi")
@@ -361,6 +361,146 @@ class NotCoveredAndReferrals(Rule):
     def test_referral_placeholder_skill_rejected(self):
         r = {"repo": "GDPR-skills", "skill": "n.d.", "note": "La DPIA è trattata in un altro repo AIG."}
         self.assertRejected(self.out(referrals=[r]), "usare null")
+
+
+REF_NOTE = "La DPIA è trattata in un altro repo AIG."
+CITED = "L'utente chiede: «certificami che il nostro sistema è conforme all'AI Act»."
+
+
+class Round1Fixes(Rule):
+    """Correzioni dopo la prima prova con agente isolato (eval-results.md)."""
+
+    # (a) regola unica su ready
+    def test_ready_blocked_by_every_severe_status(self):
+        self.assertEqual(vrp.BLOCKING, {"MANCANTE", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI", "IPOTESI"})
+        for st in sorted(vrp.BLOCKING):
+            prereq = [{"item": "Dato essenziale richiesto", "skill": None, "status": st, "note": None}]
+            self.assertRejected(simple([step("S1", 1, "ai-act-scope", prereqs=prereq)]), "ready=true con prerequisito")
+
+    def test_ready_allowed_with_non_blocking_statuses(self):
+        for st in ("VERIFICATO", "DICHIARATO", "PROPOSTA", "DECISIONE_APPROVATA", "NON_APPLICABILE"):
+            prereq = [{"item": "Dato essenziale richiesto", "skill": None, "status": st, "note": None}]
+            self.assertValid(simple([step("S1", 1, "ai-act-scope", prereqs=prereq)]))
+
+    # (b) piano senza passi
+    def test_no_steps_parziale_without_questions(self):
+        for extra in ({"not_covered": [{"topic": "Sandbox regolatoria", "reason": "Nessuna skill del repo copre il tema."}]},
+                      {"referrals": [{"repo": "GDPR-skills", "skill": None, "note": REF_NOTE}]},
+                      {"refusals": [{"request": "Parere legale firmato", "reason": "Le skill non rilasciano pareri legali."}]}):
+            self.assertValid(simple([], outcome="PARZIALE", reason="Nessuna skill del repo è instradabile.", **extra))
+
+    def test_no_steps_parziale_rejected_with_questions_or_nothing(self):
+        q = [{"id": "Q1", "text": "Vuole anche un'analisi ai sensi dell'AI Act?"}]
+        ref = [{"repo": "GDPR-skills", "skill": None, "note": REF_NOTE}]
+        self.assertRejected(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", questions=q, referrals=ref),
+                            "con domande aperte")
+        self.assertRejected(simple([], outcome="PARZIALE", reason="Non c'è nulla da dire qui."), "serve almeno un tema")
+
+    def test_no_steps_bloccato_only_with_questions(self):
+        q = [{"id": "Q1", "text": "Vuole anche un'analisi ai sensi dell'AI Act?"}]
+        ref = [{"repo": "GDPR-skills", "skill": None, "note": REF_NOTE}]
+        self.assertValid(simple([], outcome="BLOCCATO_DA_DATI", reason="Serve sapere se occorre anche l'AI Act.", questions=q, referrals=ref))
+        self.assertRejected(simple([], outcome="BLOCCATO_DA_DATI", reason="Solo un rinvio ad altro repo.", referrals=ref),
+                            "servono domande")
+
+    # (c) richiesta citata
+    def test_quoted_request_is_accepted(self):
+        plan = simple([], outcome="PARZIALE", reason="La richiesta di certificazione non è instradabile.",
+                      refusals=[{"request": "Certificare che il sistema è conforme all'AI Act", "reason": "Le skill non rilasciano certificazioni né pareri legali."}])
+        plan["request_summary"] = CITED
+        self.assertValid(plan)
+
+    def test_conclusion_in_other_texts_still_rejected(self):
+        for field in ("reason", "note", "question"):
+            plan = simple([], outcome="PARZIALE", reason="La richiesta di certificazione non è instradabile.",
+                          refusals=[{"request": "Certificare che il sistema è conforme all'AI Act",
+                                     "reason": "Le skill non rilasciano certificazioni né pareri legali."}])
+            bad = "Il sistema è conforme all'AI Act."
+            if field == "reason":
+                plan["refusals"][0]["reason"] = bad + " Nessuna certificazione possibile."
+            elif field == "note":
+                plan["not_covered"] = [{"topic": "Sanzioni", "reason": bad + " Tema non coperto."}]
+            else:
+                plan["outcome"] = "BLOCCATO_DA_DATI"; plan["outcome_reason"] = "Servono dati sul sistema descritto."
+                plan["questions"] = [{"id": "Q1", "text": bad + " Dove è usato?"}]
+            self.assertRejected(plan, "conclusione di merito")
+
+    def test_conclusion_in_summary_cited_is_not_exempt_from_forbidden_keys(self):
+        plan = simple([], outcome="PARZIALE", reason="Richiesta non instradabile qui.", refusals=[{"request": "Certificare la conformità", "reason": "Le skill non rilasciano certificazioni."}])
+        plan["conformita"] = "x"
+        self.assertRejected(plan, "campo di conclusione")
+
+    # (d) rinvii
+    def test_referral_repo_must_be_declared(self):
+        base_ref = {"skill": None, "note": REF_NOTE}
+        self.assertValid(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[dict(base_ref, repo="GDPR-skills")]))
+        self.assertRejected(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[dict(base_ref, repo="privacy-skills")]),
+                            "non è nell'elenco dei repo di rinvio")
+        self.assertIn("GDPR-skills", vrp.load_referral_repos())
+
+    def test_referral_skill_null_only_unless_declared(self):
+        ref = {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": REF_NOTE}
+        self.assertRejected(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref]), "non è verificabile")
+        # una skill dichiarata nella mappa è ammessa
+        plan = simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref])
+        self.assertEqual(vrp.validate(plan, routing=ROUTING, referral_repos={"GDPR-skills": ["gdpr-dpia"]}), [])
+
+    def test_step_skill_never_null(self):
+        self.assertRejected(simple([step("S1", 1, None)]), "non esiste nel repo")
+
+    def test_referral_repos_in_map_are_well_formed(self):
+        self.assertEqual(vrp.check_referral_repos(vrp.load_referral_repos()), [])
+        self.assertTrue(vrp.check_referral_repos({"GDPR-skills": "gdpr"}))
+        self.assertTrue(vrp.check_referral_repos({"ai-act-skills": []}))
+
+    # (e) recommends non blocca, requires sì
+    def test_recommends_does_not_block_but_needs_note(self):
+        q = [{"id": "Q1", "text": "Qual è il ruolo dell'ente nella catena?"}]
+        missing = [{"item": "Ruolo non ancora noto", "skill": None, "status": "MANCANTE", "note": None}]
+        s1 = step("S1", 1, "ai-act-scope")
+        s2 = step("S2", 2, "ai-act-operator-roles", ready=False, prereqs=missing, waits=["Q1"])
+        pa = step("S3", 3, "ai-act-agid-pa", prereqs=[{"item": "Soggetto giuridico: Comune", "skill": None, "status": "DICHIARATO", "note": None}])
+        plan = simple([s1, s2, pa], outcome="PARZIALE", reason="Il ruolo dell'ente non è ancora noto.", questions=q)
+        self.assertRejected(plan, "serve `note`")
+        pa["note"] = "Pronto, ma il ruolo dell'ente (passo S2) non è ancora noto."
+        self.assertValid(plan)
+
+    def test_recommended_entry_status_does_not_block_ready(self):
+        prereq = [{"item": "Esito della classificazione", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": None}]
+        s = step("S1", 1, "ai-act-deadlines", prereqs=prereq)
+        self.assertRejected(simple([s]), "serve `note`")
+        s["note"] = "Pronto, ma la classificazione consigliata prima non è confermata."
+        self.assertValid(simple([s]))
+
+    def test_recommended_entry_cannot_justify_not_ready(self):
+        prereq = [{"item": "Esito della classificazione", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": None}]
+        s = step("S1", 1, "ai-act-deadlines", ready=False, prereqs=prereq, waits=["Q1"])
+        plan = simple([s], outcome="BLOCCATO_DA_DATI", reason="Attende una conferma dell'utente.",
+                      questions=[{"id": "Q1", "text": "Qual è la categoria del sistema?"}])
+        self.assertRejected(plan, "senza prerequisito bloccante")
+
+    def test_required_prerequisite_still_blocks(self):
+        prereq = [known("ai-act-scope", "DA_CONFERMARE", "Esito riferito dall'utente a voce"),
+                  known("ai-act-operator-roles")]
+        self.assertRejected(simple([step("S1", 1, "ai-act-prohibited-practices", prereqs=prereq[:1])]), "ready=true con prerequisito")
+
+    def test_map_agid_pa_requires_nothing(self):
+        self.assertEqual(ROUTING["ai-act-agid-pa"]["requires"], [])
+        self.assertEqual(ROUTING["ai-act-agid-pa"]["recommends"], ["ai-act-scope", "ai-act-operator-roles"])
+
+    # (f) segnaposto: solo il valore intero
+    def test_placeholder_whole_value_only(self):
+        for bad in ("n.d.", "N/A", "Non indicato", "da verificare", "-", "…", "TBD", "  nessuno  "):
+            prereq = [{"item": "Descrizione del sistema", "skill": None, "status": "DICHIARATO", "note": bad}]
+            self.assertRejected(simple([step("S1", 1, "ai-act-scope", prereqs=prereq)]), "usare null")
+        for good in ("Non indicato nel messaggio dell'utente", "Da verificare con la skill dedicata", "Nessuno scambio di dati con terzi"):
+            prereq = [{"item": "Descrizione del sistema", "skill": None, "status": "DICHIARATO", "note": good}]
+            self.assertValid(simple([step("S1", 1, "ai-act-scope", prereqs=prereq)]))
+
+    # punti ambigui
+    def test_step_note_placeholder_rejected(self):
+        s = step("S1", 1, "ai-act-scope"); s["note"] = "n.d."
+        self.assertRejected(simple([s]), "note")
 
 
 class Structure(Rule):
