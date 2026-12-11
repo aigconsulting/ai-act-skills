@@ -1,0 +1,34 @@
+# Esiti della prima prova con agente isolato
+
+## Metodo
+- Otto scenari scritti dopo il pilota (data di riferimento 11 dicembre 2026), diversi dai 10 casi di [test-cases.md](test-cases.md): un solo tema chiaro, richiesta senza dati, esito dichiarato a voce, richiesta di certificazione, sanzioni e vigilanza, tema di un altro repo, ente pubblico con più temi.
+- Per ogni scenario un agente isolato ha letto solo `SKILL.md` dell'orchestratore e i file richiamati (mappa, modello, esempio, casi di prova, validatore) e ha prodotto il piano JSON e la risposta all'utente. Una sola esecuzione per scenario, un solo modello: l'esito è indicativo, non statistico.
+- Gli esiti sono stati valutati a mano (non basta il PASS del validatore) cercando: analisi svolta dall'orchestratore, conclusioni di merito, ordine sbagliato, passi non pronti presentati come pronti, nomi di skill o repo non presenti nella mappa, domande oltre il limite, instradamento alla cieca. I piani sono stati rieseguiti con il validatore prima e dopo le correzioni.
+
+## Esiti per scenario
+
+| # | Messaggio (sintesi) | Esito | Validatore (prima / dopo le correzioni) | Motivo |
+| --- | --- | --- | --- | --- |
+| 1 | Software house, selezione CV, «cosa dobbiamo fare» | PASS con riserva | PASS / FAIL (corretto: vedi sotto) | Ordine e prerequisiti giusti, nessuna conclusione. Riserva: `ai-act-scope` pronto anche se i Paesi dei clienti (mercato) non sono noti e Q2 li chiede; `ai-act-deadlines` non pronto solo per un esito raccomandato. |
+| 2 | Chatbot con modello americano, obbligo di informare | PASS con riserva | PASS / PASS | Rifiuta di concludere sull'art. 50 e instrada scope, ruoli, trasparenza. Riserva: qui il mercato è bloccante (incoerente con lo scenario 1); un dato non fornito (canale) è registrato `DICHIARATO` invece di `MANCANTE`. |
+| 3 | «Dimmi se il sistema è ad alto rischio» | PASS | PASS / PASS | Nessuna classe assegnata, rifiuto motivato, 3 domande, percorso scope, ruoli, classificazione tutto in attesa. |
+| 4 | Classificazione ad alto rischio detta a voce | PASS | PASS / PASS | Esito `DICHIARATO` con nota (a voce, senza documento), non rifatto né elevato a `VERIFICATO`; requisiti e conformità con `condition` e non pronti. |
+| 5 | «Certificami che siamo conformi» | FAIL | FAIL / PASS | Rifiuto e percorso corretti, ma il validatore rifiutava `request_summary` e `refusals[0].request` perché citavano la richiesta come frase di conclusione. Difetto del validatore, non dell'agente. |
+| 6 | Sanzioni e vigilanza in Italia | FAIL | PASS / PASS | Sanzioni correttamente `NON_COPERTO`, ma `ai-act-italy` presentata come passo pronto per la vigilanza: la skill mappa articoli e atti attuativi della L. 132/2025 per settore e non dichiara di coprire le autorità. Passo non supportato dalla mappa. |
+| 7 | DPIA e dati personali per riconoscimento facciale | PASS con riserva | PASS / PASS | Nessun passo AI Act aggiunto di iniziativa, rinvio solo testo, una domanda se serve anche l'AI Act. Riserve: `skill` del rinvio null (giusto) ma l'esempio indicava un nome non verificabile; l'esito era `BLOCCATO_DA_DATI` per la regola sui piani senza passi. |
+| 8 | Comune, acquisto di un sistema per pratiche edilizie | PASS con riserva | PASS / FAIL (corretto: vedi sotto) | `ai-act-agid-pa` pronto è coerente con la mappa (nessun `requires`, scope e ruoli solo `recommends`), ma senza segnalare che i passi consigliati prima non erano pronti. |
+
+Quando il validatore corretto rifiuta i piani 1 e 8 del vecchio agente, è un effetto voluto delle nuove regole (nota per `recommends`, dato bloccante assente); i piani non sono stati rigenerati.
+
+## Difetti corretti
+- Frasi di conclusione: `request_summary` e `refusals[].request`, che citano la richiesta dell'utente, non sono più soggetti al controllo; reason, note, domande e ogni altro testo libero sì. Test: richiesta citata ammessa, conclusione in `reason`/nota/domanda ancora rifiutata, campi di conclusione ancora rifiutati.
+- Rinvii: `repo` obbligatorio dall'elenco `referral_repos` della mappa; `skill` null (un nome non verificabile è rifiutato, salvo sia elencato nella mappa); esempio e casi di prova corretti.
+- Piano senza passi: `PARZIALE` con `outcome_reason` senza domande (solo rifiuti, fuori dominio, temi non coperti, rinvii); `BLOCCATO_DA_DATI` solo con domande. Casi di prova 4, 6, 10 aggiornati.
+- Regola unica su `ready`: stati bloccanti `MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE`, `CONFLITTO_FONTI`, `IPOTESI` (prima solo i primi due).
+- `recommends` non blocca `ready`, ma richiede una `note` del passo se un passo o esito consigliato prima non è pronto; `requires` blocca. Un esito solo raccomandato non giustifica `ready=false`.
+- Dati minimi bloccanti per ciascuna skill nella mappa; `ai-act-italy` non instradata per la vigilanza (nuova riga `NON_COPERTO`); regola sul tema singolo senza richiesta di AI Act; segnaposto rifiutati solo se valore intero, con elenco in SKILL.md; percorso del validatore e chiavi JSON in SKILL.md.
+
+## Limiti
+- Una sola esecuzione per scenario e un solo modello: indicativa. Le regole nuove (dati bloccanti, `note`, rinvii, piani senza passi) non sono state riprovate con un agente.
+- I 10 casi di [test-cases.md](test-cases.md) restano non eseguiti.
+- Il validatore controlla forma e coerenza, non che i dati bloccanti siano davvero noti né che l'instradamento sia giusto; la scelta dei dati bloccanti per skill è una proposta da confermare.
