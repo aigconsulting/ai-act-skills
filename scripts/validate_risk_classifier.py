@@ -128,6 +128,7 @@ def validate(doc, skills=None):
         if missing:
             errs.append("dichiarazioni_categoria: la scheda operativa ha una voce per ciascuna categoria (anche MANCANTE); mancano: "
                         + ", ".join(missing))
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('fatti_pertinenti', 'dichiarazioni_categoria'), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

@@ -76,6 +76,7 @@ def validate(doc, skills=None):
         blockers.append("registro delle funzionalità vuoto o con voci da confermare o in conflitto")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('funzionalita',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

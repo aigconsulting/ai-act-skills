@@ -49,6 +49,7 @@ Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fo
 Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
 - BLOCCATO_DA_DATI: `soggetto`, `sistema`, `finalita_prevista` o `settore` MANCANTE o DA_CONFERMARE; almeno una domanda.
 - BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- Scheda bloccata (BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI): le fonti da consultare si elencano comunque, una per categoria, come PROPOSTA (VERIFICATO solo se il testo è incollato); i registri restano vuoti salvo le voci che l'utente ha già dichiarato o che si leggono in un documento fornito (nessuna voce MANCANTE o proposta dalla skill); i documenti citati si elencano; le domande vanno sui dati essenziali aperti.
 - PARZIALE: dati essenziali noti, ma resta un elemento aperto: fatti pertinenti o categorie non dichiarati, da confermare o in conflitto, documenti non esaminati, fonti non incollate, domande, rifiuti o temi non coperti.
 - COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, fatti pertinenti DICHIARATO, VERIFICATO o NON_APPLICABILE, ogni categoria con classificazione DICHIARATO o VERIFICATO, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa: la classificazione resta quella dichiarata o letta, non decisa dalla skill.
 

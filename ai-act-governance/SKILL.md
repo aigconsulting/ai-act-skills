@@ -47,6 +47,7 @@ Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fo
 Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
 - BLOCCATO_DA_DATI: `soggetto` o `perimetro` MANCANTE o DA_CONFERMARE; almeno una domanda.
 - BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- Scheda bloccata (BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI): le fonti da consultare si elencano comunque, una per categoria, come PROPOSTA (VERIFICATO solo se il testo è incollato); i registri restano vuoti salvo le voci che l'utente ha già dichiarato o che si leggono in un documento fornito (nessuna voce MANCANTE o proposta dalla skill); i documenti citati si elencano; le domande vanno sui dati essenziali aperti.
 - PARZIALE: dati essenziali noti, ma resta un elemento aperto: elementi di governance non dichiarati né letti, da confermare o in conflitto; sistemi da confermare o in conflitto; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
 - COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, i cinque elementi (e le voci `altro`) DICHIARATO, VERIFICATO o NON_APPLICABILE, i sistemi elencati DICHIARATO o VERIFICATO, documenti VERIFICATO, le tre categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa, non che la governance sia adeguata né che l'inventario sia completo.
 

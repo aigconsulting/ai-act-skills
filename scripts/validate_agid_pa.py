@@ -92,6 +92,7 @@ def validate(doc, skills=None):
         blockers.append("fatti su procedure, acquisti, sistemi, pianificazione, ruoli o competenze non dichiarati né letti")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=(blocked_data or blocked_fonti) and not na, registers=('fatti_pa',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc,
                       not_applicable=na, operational_lists=OPERATIONAL)
     return errs

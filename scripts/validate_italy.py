@@ -152,6 +152,7 @@ def validate(doc, skills=None):
         blockers.append("ambiti con fatti aperti o senza una fonte nazionale collegata esaminata")
     if not na and not blocked_data and not blocked_fonti:
         vc.require_all_categories(cats, FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=(blocked_data or blocked_fonti) and not na, registers=(), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc,
                       not_applicable=na, operational_lists=OPERATIONAL)
     return errs

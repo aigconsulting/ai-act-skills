@@ -2,7 +2,7 @@
 dei lotti 1-3 a partire dal suo esempio (ai-act-enforcement ha i suoi casi in test_validate_enforcement_sheet.py)."""
 import unittest
 
-from test_validator_common import Base, NOTE, missing, obj, partial, propose
+from test_validator_common import Base, NOTE, blocked_registers, missing, obj, partial, propose
 import validator_common as vc
 
 CONFLICT = [{"source_ref": "scheda A, versione del 2026-03-01", "examined": True, "data_fonte": "2026-03-01",
@@ -128,6 +128,39 @@ class Tema5ThirdPartyStatements(Base):
             d = next(x for x in s["documenti"] if x.get("status") == "VERIFICATO")
             d["note"] = "il fornitore ci ha detto a voce che il documento è aggiornato"
             self.assertTrue(self.hit(v.validate(s), "dichiarazione di un terzo"))
+
+
+class Tema6BlockedSheet(Base):
+    """Scheda BLOCCATO_*: fonti da consultare elencate comunque (PROPOSTA), registri vuoti salvo quanto già dichiarato."""
+
+    def blocked(self, skill, s):
+        missing(s[obj(skill)])
+        for f in s["fonti_da_consultare"]:
+            propose(f, s=s)
+        blocked_registers(s)
+        s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "l'oggetto della scheda non è indicato dall'utente"
+        s["questions"] = [{"id": "q1", "text": "Quale oggetto deve coprire la scheda?", "resolves": obj(skill)}]
+        return s
+
+    def test_blocked_sheet_with_proposed_sources_accepted(self):
+        for skill, v, s in self.each():
+            self.blocked(skill, s)
+            self.assertEqual(v.validate(s), [])
+
+    def test_blocked_sheet_without_sources_rejected(self):
+        for skill, v, s in self.each():
+            self.blocked(skill, s)
+            s["fonti_da_consultare"] = s["fonti_da_consultare"][1:]
+            self.assertTrue(self.hit(v.validate(s), "anche nella scheda bloccata le fonti si elencano"))
+
+    def test_invented_item_rejected(self):
+        doc = {"fonti_da_consultare": [], "aree": [{"id": "a1", "status": "DICHIARATO"}, {"id": "a2", "status": "MANCANTE"}]}
+        errs = []
+        vc.check_blocked_sheet(doc, errs, blocked=True, registers=("aree",), categories=())
+        self.assertEqual(len(errs), 1); self.assertIn("aree 2: voce MANCANTE in una scheda bloccata", errs[0])
+        errs = []
+        vc.check_blocked_sheet(doc, errs, blocked=False, registers=("aree",), categories=())
+        self.assertEqual(errs, [])
 
 
 if __name__ == "__main__":

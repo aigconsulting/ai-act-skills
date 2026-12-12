@@ -138,7 +138,7 @@ class MinimalInputs(Rule):
         for k in ("subject_role", "jurisdiction", "sector", "trigger_event"):
             p[k] = missing()
         p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto",
-                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[],
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[src("F1", examined=False)],
                  questions=[{"id": f"Q{i}", "text": f"Domanda numero {i} sul caso?", "input": k}
                             for i, k in enumerate(("subject_role", "jurisdiction", "sector", "trigger_event"), 1)])
         self.assertRejected(p, "massimo 3")
@@ -432,6 +432,22 @@ class Eval1(Rule):
                                                "status": "DICHIARATO", "source_ids": [], "reference": DECL,
                                                "note": "riferito dall'utente: il fornitore ci ha detto al telefono quale autorità vigila"}
         self.assertValid(p)
+
+    def test_tema6_blocked_sheet_sources_listed_no_invented_items(self):
+        p = complete(); p["jurisdiction"] = missing()
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Giurisdizione non dichiarata dal soggetto",
+                 questions=[{"id": "Q1", "text": "In quale Stato membro opera il soggetto?", "input": "jurisdiction"}],
+                 sources=[src("F1", examined=False)], authorities=[], channels=[], documentation=[], sanction_categories=[],
+                 sanction_factors=[])
+        self.assertValid(p)
+        p["documentation"] = [{"kind": "registri_e_log", "value": "Raccogliere i log", "status": "PROPOSTA", "source_ids": [],
+                               "reference": None, "note": None}]
+        self.assertRejected(p, "voce PROPOSTA in una scheda bloccata")
+        p["documentation"] = [{"kind": "registri_e_log", "value": "Registro dei log citato dall'utente", "status": "DICHIARATO",
+                               "source_ids": [], "reference": DECL, "note": None}]
+        self.assertValid(p)
+        p["sources"] = []
+        self.assertRejected(p, "anche nella scheda bloccata le fonti")
 
 
 class CatalogLinks(unittest.TestCase):

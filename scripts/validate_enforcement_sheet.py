@@ -413,6 +413,18 @@ def validate(plan, root=ROOT, today=None):
                     seen.append(k)
         return seen
 
+    if missing_inputs:
+        # Scheda bloccata: le fonti da consultare si elencano comunque (almeno il testo del regolamento, examined false se non
+        # incollato); le sezioni di lavoro restano vuote salvo le voci che l'utente ha già dichiarato o che si leggono in una
+        # fonte esaminata: una voce MANCANTE o PROPOSTA aperta dalla skill è inventata.
+        if not any(s.get("kind") == "testo_regolamento" for s in by_id.values()):
+            errs.append("sources: anche nella scheda bloccata le fonti da consultare si elencano (almeno il testo del regolamento, "
+                        "examined false se non incollato)")
+        for name in ("authorities", "channels", "documentation", "sanction_categories", "sanction_factors"):
+            for i, it in enumerate(plan.get(name) or []):
+                if isinstance(it, dict) and it.get("status") in ("MANCANTE", "PROPOSTA"):
+                    errs.append(f"{name}[{i}]: voce {it['status']} in una scheda bloccata: la sezione resta vuota salvo ciò che "
+                                "l'utente ha già dichiarato o che si legge in una fonte esaminata (la skill non apre voci)")
     seen = section("authorities", "category", set(AUTHORITY_CATEGORIES), True)
     for cat in AUTHORITY_CATEGORIES:
         if cat not in seen and not (missing_inputs and not seen):

@@ -157,6 +157,7 @@ def validate(doc, skills=None):
         blockers.append("adempimenti con data mancante, da confermare, non leggibile o in conflitto")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('adempimenti',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

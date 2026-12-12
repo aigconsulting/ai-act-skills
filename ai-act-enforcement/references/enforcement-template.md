@@ -46,7 +46,8 @@ La scheda è un file JSON validabile con `python3 scripts/validate_enforcement_s
   "sector": {"value": null, "status": "MANCANTE", "source_ids": [], "reference": null, "note": null},
   "trigger_event": {"value": "nessuno", "status": "DICHIARATO", "source_ids": [], "reference": "messaggio del 2026-12-09", "note": null},
   "request_document": null, "response_deadline": null,
-  "sources": [], "authorities": [], "channels": [], "documentation": [],
+  "sources": [{"id": "F1", "kind": "testo_regolamento", "title": "Testo consolidato del regolamento", "url": null, "version_or_date": null, "consulted_on": null, "examined": false, "locator": null}],
+  "authorities": [], "channels": [], "documentation": [],
   "sanction_categories": [], "sanction_factors": [],
   "questions": [{"id": "Q1", "text": "…?", "input": "jurisdiction"}],
   "referrals": [], "refusals": [],
@@ -54,7 +55,7 @@ La scheda è un file JSON validabile con `python3 scripts/validate_enforcement_s
 }
 ```
 
-(Lo scheletro mostra solo la forma: le sezioni di lavoro vuote sono ammesse soltanto con esito `BLOCCATO_DA_DATI`.)
+(Lo scheletro mostra solo la forma: le sezioni di lavoro vuote sono ammesse soltanto con esito `BLOCCATO_DA_DATI`; anche allora le fonti da consultare si elencano, almeno il testo del regolamento con `examined` false, e le sezioni contengono solo voci già dichiarate dall'utente o lette in una fonte esaminata.)
 
 ## Cosa la scheda non contiene
 

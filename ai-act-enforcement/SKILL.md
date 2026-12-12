@@ -52,7 +52,7 @@ Regole del validatore sugli stati:
 - `MANCANTE`, `NON_VERIFICABILE`, `NON_APPLICABILE`: `value` null; `NON_APPLICABILE`, `NON_VERIFICABILE`, `DA_CONFERMARE` e `IPOTESI` richiedono una nota con il motivo. Il ruolo non ammette `IPOTESI` o `PROPOSTA`.
 
 **Come scegliere l'esito** (il validatore lo determina e lo confronta con quello dichiarato):
-- `BLOCCATO_DA_DATI`: manca almeno uno dei quattro dati minimi (valore null). Domande: massimo 3, una per dato mancante.
+- `BLOCCATO_DA_DATI`: manca almeno uno dei quattro dati minimi (valore null). Domande: massimo 3, una per dato mancante. Nella scheda bloccata le fonti da consultare si elencano comunque (almeno il testo del regolamento, `examined` false se non incollato); le sezioni di lavoro restano vuote salvo le voci che l'utente ha già dichiarato o che si leggono in una fonte esaminata (nessuna voce `MANCANTE` o `PROPOSTA` aperta dalla skill).
 - `BLOCCATO_DA_FONTI`: i dati minimi ci sono ma nessuna fonte è stata esaminata e datata (per esempio il documento della richiesta e gli atti nazionali sono solo citati).
 - `PARZIALE`: dati minimi presenti e almeno una fonte esaminata, ma resta almeno una voce bloccante (`MANCANTE`, `DA_CONFERMARE`, `NON_VERIFICABILE`, `CONFLITTO_FONTI`, `IPOTESI`), una fonte non esaminata, oppure la richiesta dell'autorità non è stata esaminata.
 - `COMPLETO`: dati minimi presenti, tutte le fonti elencate esaminate e datate, nessuna voce bloccante, richiesta dell'autorità esaminata se è l'evento. Incompatibile con ruolo, giurisdizione, settore o evento ignoti. `outcome_reason` è `null`.

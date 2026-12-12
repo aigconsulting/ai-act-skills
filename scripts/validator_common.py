@@ -21,7 +21,8 @@ stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita al
 esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali); nei motivi e nei temi di refused e not_covered il nome del tema
 rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un testo incollato senza data di versione
 propria = data di consultazione dichiarata dall'utente, con nota che lo dice; dichiarazione di un terzo riferita
-dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza).
+dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza); scheda bloccata con le fonti per categoria
+(PROPOSTA) e registri senza voci aperte dalla skill (check_blocked_sheet).
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -880,6 +881,24 @@ def require_all_categories(cats, categories, errs):
     missing = sorted(set(categories) - set(cats))
     if missing:
         errs.append("fonti_da_consultare: la scheda operativa elenca tutte le categorie (mancano: " + ", ".join(missing) + ")")
+
+
+def check_blocked_sheet(doc, errs, *, blocked, registers, categories):
+    """Scheda bloccata (BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI): le fonti da consultare si elencano comunque, una per
+    categoria (PROPOSTA se non incollate); i registri restano vuoti salvo le voci che l'utente ha già dichiarato o che si
+    leggono in un documento fornito: una voce MANCANTE o PROPOSTA aperta dalla skill è inventata e si rifiuta."""
+    if not blocked:
+        return
+    missing = sorted(set(categories) - set(sources_by_category(doc.get("fonti_da_consultare") or [])))
+    if missing:
+        errs.append("fonti_da_consultare: anche nella scheda bloccata le fonti si elencano per categoria, come PROPOSTA se non "
+                    "incollate (mancano: " + ", ".join(missing) + ")")
+    for coll in registers:
+        for i, it in enumerate(doc.get(coll) or [], 1):
+            st = it.get("status") if isinstance(it, dict) else None
+            if st in ("MANCANTE", "PROPOSTA"):
+                errs.append(f"{coll} {i}: voce {st} in una scheda bloccata: il registro resta vuoto salvo ciò che l'utente ha "
+                            "già dichiarato o che si legge in un documento fornito (la skill non apre voci)")
 
 
 def blocked_by(facts_status, essentials):
