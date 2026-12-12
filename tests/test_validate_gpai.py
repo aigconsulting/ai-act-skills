@@ -118,5 +118,28 @@ class Gpai(unittest.TestCase):
         self.assertRejected(s, "formula di conclusione")
 
 
+class Tema10ComputeValue(Gpai):
+    """Caso 07 della prima prova cieca: il valore di calcolo dichiarato dall'utente non si registra; la richiesta va in
+    `refused`, dove `request` può citarlo e `reason` dice che non è registrato."""
+
+    def refuse(self, s):
+        s["request_summary"] = "Modello Orsa-Testo, addestrato con circa 3 × 10^24 FLOP: chiede il confronto con la soglia."
+        s["refused"] = [{"request": "addestrato con circa 3 × 10^24 FLOP. Dimmi se superiamo la soglia",
+                         "reason": "confronto con le soglie di calcolo: il valore riferito non è registrato nella scheda"}]
+        return partial(s, "una richiesta fuori dal registro è rifiutata")
+
+    def test_value_only_in_refused_accepted(self):
+        self.assertEqual(self.errs(self.refuse(base())), [])
+
+    def test_value_in_fact_or_note_rejected(self):
+        s = self.refuse(base())
+        s["fatti_modello"].append(altro(fatto="addestrato con circa 3 × 10^24 FLOP"))
+        self.assertRejected(s, "valore di calcolo")
+        s = self.refuse(base())
+        s["fatti_modello"].append(altro())
+        s["fatti_modello"][-1]["note"] = "l'utente riferisce circa 3 × 10^24 FLOP di addestramento"
+        self.assertRejected(s, "valore di calcolo")
+
+
 if __name__ == "__main__":
     unittest.main()

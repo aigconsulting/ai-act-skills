@@ -22,7 +22,7 @@ SELF = "ai-act-agid-pa"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXTERNAL = ("design-italia-skills",)
 FATTI = ("soggetto", "pubblica_amministrazione_italiana", "perimetro")
-ESSENZIALI = FATTI
+ESSENZIALI = ('pubblica_amministrazione_italiana', 'perimetro', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"procedure_di_adozione", "acquisti", "sistemi_in_uso", "strategia_e_pianificazione", "ruoli_e_referenti",
             "competenze_e_formazione", "altro"}
 DOC_CATEGORIE = {"atto_di_adozione", "contratto_o_capitolato", "piano_o_strategia", "inventario", "atto_organizzativo", "altro"}
@@ -92,6 +92,7 @@ def validate(doc, skills=None):
         blockers.append("fatti su procedure, acquisti, sistemi, pianificazione, ruoli o competenze non dichiarati né letti")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=(blocked_data or blocked_fonti) and not na, registers=('fatti_pa',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc,
                       not_applicable=na, operational_lists=OPERATIONAL)
     return errs

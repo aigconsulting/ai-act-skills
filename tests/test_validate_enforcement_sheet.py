@@ -137,12 +137,26 @@ class MinimalInputs(Rule):
         p = complete()
         for k in ("subject_role", "jurisdiction", "sector", "trigger_event"):
             p[k] = missing()
-        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto",
-                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[],
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto; il settore si chiede dopo",
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[src("F1", examined=False)],
                  questions=[{"id": f"Q{i}", "text": f"Domanda numero {i} sul caso?", "input": k}
-                            for i, k in enumerate(("subject_role", "jurisdiction", "sector", "trigger_event"), 1)])
+                            for i, k in enumerate(("subject_role", "jurisdiction", "trigger_event", "sector"), 1)])
         self.assertRejected(p, "massimo 3")
         p["questions"] = p["questions"][:3]
+        self.assertValid(p)
+
+    def test_tema8_priority_and_reason(self):
+        p = complete()
+        for k in ("subject_role", "jurisdiction", "sector", "trigger_event"):
+            p[k] = missing()
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto",
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[src("F1", examined=False)],
+                 questions=[{"id": f"Q{i}", "text": f"Domanda numero {i} sul caso?", "input": k}
+                            for i, k in enumerate(("subject_role", "jurisdiction", "sector"), 1)])
+        self.assertRejected(p, "manca trigger_event")
+        p["questions"][2]["input"] = "trigger_event"
+        self.assertRejected(p, "outcome_reason: i dati minimi mancanti rimasti senza domanda")
+        p["outcome_reason"] = "Nessun dato minimo fornito dal soggetto; il settore resta da chiedere"
         self.assertValid(p)
 
 
@@ -260,7 +274,7 @@ class OutcomeRules(Rule):
         p = complete(); p["sources"].append(src("F3", examined=False, kind="atto_nazionale", title="Atto nazionale citato ma non letto"))
         self.assertRejected(p, "PARZIALE")
 
-    def test_blocked_by_sources_when_nothing_examined(self):
+    def test_unexamined_sources_are_proposals_not_blocking(self):  # prova cieca 1, tema 9
         p = complete()
         p["sources"] = [src("F1", examined=False)]
         p["authorities"] = [{"category": c, "value": None, "status": "DA_CONFERMARE", "source_ids": [], "reference": None,
@@ -273,8 +287,20 @@ class OutcomeRules(Rule):
         p["sanction_categories"] = [{"label": "Categorie da estrarre dalla fonte", "value": None, "status": "MANCANTE",
                                      "source_ids": [], "reference": None, "note": None}]
         p["sanction_factors"] = [{"group": "durata", "value": None, "status": "MANCANTE", "source_ids": [], "reference": None, "note": None}]
-        self.assertRejected(p, "BLOCCATO_DA_FONTI")
+        self.assertRejected(p, "le regole portano a PARZIALE")
         p.update(outcome="BLOCCATO_DA_FONTI", outcome_reason="Nessuna fonte è stata esaminata, le fonti sono solo citate")
+        self.assertRejected(p, "le regole portano a PARZIALE")
+        p.update(outcome="PARZIALE", outcome_reason="Fonti da consultare non ancora incollate né esaminate")
+        self.assertValid(p)
+
+    def test_blocked_by_sources_when_input_in_conflict(self):
+        p = complete()
+        p["sources"].append(src("F3", kind="documento_del_soggetto", title="Organigramma interno del soggetto"))
+        p["subject_role"] = {"value": None, "status": "CONFLITTO_FONTI", "source_ids": ["F2", "F3"], "reference": None,
+                             "note": "Il registro interno e l'organigramma indicano ruoli diversi del soggetto."}
+        self.assertRejected(p, "le regole portano a BLOCCATO_DA_FONTI")
+        p.update(outcome="BLOCCATO_DA_FONTI", outcome_reason="Ruolo del soggetto in conflitto fra due documenti esaminati",
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[])
         self.assertValid(p)
 
     def test_reason_rules(self):
@@ -373,6 +399,8 @@ class NoQuantificationNoConclusion(Rule):
         p["request_summary"] = "Richiesta di parere: «siamo in regola e non rischiamo sanzioni?»"
         p["refusals"] = [{"kind": "parere_legale", "request": "«Siamo a norma con l'AI Act?»",
                           "reason": "La scheda non dà pareri né dice se un comportamento è conforme."}]
+        self.assertRejected(p, "le regole portano a PARZIALE")  # una richiesta rifiutata non lascia la scheda COMPLETO
+        p.update(outcome="PARZIALE", outcome_reason="Richiesta di parere rifiutata per iscritto")
         self.assertValid(p)
 
     def test_refusal_kind_and_fields(self):
@@ -412,6 +440,78 @@ class StructuralRules(Rule):
         self.assertRejected(p, "campi non previsti nella scheda")
         p = complete(); p["authorities"][0]["colore"] = "rosso"
         self.assertRejected(p, "campi non previsti")
+
+
+class Eval1(Rule):
+    """Correzioni dopo la prima prova cieca (2026-12-12)."""
+
+    def test_tema2_quote_in_declared_note(self):
+        p = complete(); p["subject_role"]["note"] = "l'utente scrive «siamo in regola, l'autorità competente è quella del ministero»"
+        self.assertValid(p)
+        p["subject_role"]["note"] = "l'utente scrive che sono in regola e l'autorità competente è quella del ministero"
+        self.assertRejected(p, "conclusione di merito")
+        p = complete(); p["subject_role"]["note"] = "«il soggetto è in regola»"
+        self.assertRejected(p, "conclusione di merito")
+
+    def test_tema5_third_party_declared_never_verified(self):
+        p = complete(); p["authorities"][0]["note"] = "il fornitore ci ha detto al telefono che è questa l'autorità"
+        self.assertRejected(p, "dichiarazione di un terzo")
+        p = complete(); p["authorities"][0] = {"category": "vigilanza_mercato", "value": "Autorità indicata dal fornitore",
+                                               "status": "DICHIARATO", "source_ids": [], "reference": DECL,
+                                               "note": "riferito dall'utente: il fornitore ci ha detto al telefono quale autorità vigila"}
+        self.assertValid(p)
+
+    def test_tema6_blocked_sheet_sources_listed_no_invented_items(self):
+        p = complete(); p["jurisdiction"] = missing()
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Giurisdizione non dichiarata dal soggetto",
+                 questions=[{"id": "Q1", "text": "In quale Stato membro opera il soggetto?", "input": "jurisdiction"}],
+                 sources=[src("F1", examined=False)], authorities=[], channels=[], documentation=[], sanction_categories=[],
+                 sanction_factors=[])
+        self.assertValid(p)
+        p["documentation"] = [{"kind": "registri_e_log", "value": "Raccogliere i log", "status": "PROPOSTA", "source_ids": [],
+                               "reference": None, "note": None}]
+        self.assertRejected(p, "voce PROPOSTA in una scheda bloccata")
+        p["documentation"] = [{"kind": "registri_e_log", "value": "Registro dei log citato dall'utente", "status": "DICHIARATO",
+                               "source_ids": [], "reference": DECL, "note": None}]
+        self.assertValid(p)
+        p["sources"] = []
+        self.assertRejected(p, "anche nella scheda bloccata le fonti")
+
+    def test_tema9_conflict_with_two_examined_and_one_pending_source(self):
+        p = complete()
+        p["sources"] += [src("F3", kind="atto_nazionale", title="Atto nazionale di designazione A"),
+                         src("F4", examined=False, kind="atto_nazionale", title="Atto nazionale ancora da leggere")]
+        p["authorities"][0] = {"category": "vigilanza_mercato", "value": None, "status": "CONFLITTO_FONTI",
+                               "source_ids": ["F1", "F3", "F4"], "reference": None,
+                               "note": "Le due fonti esaminate indicano autorità diverse per la vigilanza del mercato."}
+        p.update(outcome="PARZIALE", outcome_reason="Vigilanza del mercato in conflitto fra due fonti esaminate")
+        self.assertValid(p)
+        p["authorities"][0]["source_ids"] = ["F1", "F4"]
+        self.assertRejected(p, "almeno due fonti documentali distinte ed esaminate")
+
+    def test_tema9_city_is_a_clue_and_blocks(self):
+        p = complete()
+        p["jurisdiction"] = {"value": "italia", "status": "DA_CONFERMARE", "source_ids": [], "reference": DECL,
+                             "note": "L'utente indica solo la città (Torino), non dice in quale Stato opera."}
+        self.assertRejected(p, "le regole portano a BLOCCATO_DA_DATI")
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Giurisdizione da confermare: indicata solo la città",
+                 questions=[{"id": "Q1", "text": "Il soggetto opera in Italia?", "input": "jurisdiction"}],
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[])
+        self.assertValid(p)
+
+    def test_tema9_user_named_authority_is_declared(self):
+        p = complete()
+        p["authorities"][0] = {"category": "vigilanza_mercato", "value": "Autorità indicata dall'utente", "status": "DICHIARATO",
+                               "source_ids": [], "reference": DECL, "note": "l'utente scrive «per noi è quella del ministero»"}
+        self.assertValid(p)
+        p["authorities"][0]["status"] = "VERIFICATO"
+        self.assertRejected(p, "VERIFICATO richiede almeno una fonte esaminata")
+
+    def test_tema9_short_label(self):
+        p = complete(); p["sanction_categories"][0]["label"] = "pecuniarie"
+        self.assertValid(p)
+        p["sanction_categories"][0]["label"] = "n.d."
+        self.assertRejected(p, "label")
 
 
 class CatalogLinks(unittest.TestCase):

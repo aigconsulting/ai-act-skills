@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-gpai"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "modello", "ruolo_dichiarato")
-ESSENZIALI = FATTI
+ESSENZIALI = ('modello', 'ruolo_dichiarato', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 RUOLI_MODELLO = {"fornitore_del_modello", "fornitore_a_valle", "rappresentante_autorizzato", "deployer"}
 ELEMENTI = {"fornitore_del_modello", "modalita_di_rilascio", "documentazione_del_modello", "policy_sul_diritto_d_autore",
             "sintesi_dei_dati_di_addestramento", "altro"}
@@ -89,6 +89,7 @@ def validate(doc, skills=None):
         blockers.append("fatti sul modello non dichiarati né letti, da confermare o in conflitto")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('fatti_modello',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

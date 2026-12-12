@@ -23,7 +23,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 DPIA = "GDPR-skills/gdpr-dpia"
 EXTERNAL = (DPIA,)
 FATTI = ("soggetto", "sistema", "processo", "ruolo_dichiarato", "periodo_uso", "frequenza_uso", "dpia_dichiarata")
-ESSENZIALI = ("soggetto", "sistema", "processo")
+ESSENZIALI = ('sistema', 'processo', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 CAT_STATUSES = {"VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
 RISCHIO_STATUSES = CAT_STATUSES | {"PROPOSTA"}
 TIPI_MISURA = {"sorveglianza_umana", "meccanismo_di_reclamo", "governance_interna", "misura_di_mitigazione", "altro"}
@@ -138,7 +138,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('categorie_persone', 'rischi'))
     vc.check_aux(doc, allowed_rinvii, SELF, errs, external=EXTERNAL)
 
     blockers = []
@@ -156,6 +156,7 @@ def validate(doc, skills=None):
         blockers.append("misure o sorveglianza non dichiarate né lette, da confermare o in conflitto")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('categorie_persone', 'rischi', 'misure'), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

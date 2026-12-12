@@ -101,7 +101,7 @@ class Deadlines(unittest.TestCase):
 
     def test_conflicting_dates(self):
         s = base(); a = ad(s, "a2")
-        a.update(data=None, riferimento_fonte=None, status="CONFLITTO_FONTI", note="i due testi incollati riportano date diverse",
+        a.update(data=None, riferimento_fonte=None, data_fonte=None, status="CONFLITTO_FONTI", note="i due testi incollati riportano date diverse",
                  fonti=[{"source_ref": "testo consolidato incollato, versione del 2026-07-27", "examined": True, "data_fonte": "2026-07-27",
                          "riportato": "data di applicazione 2027-03-01 (esempio)"},
                         {"source_ref": "atto modificativo incollato, pubblicato il 2026-11-30", "examined": True, "data_fonte": "2026-11-30",
@@ -109,7 +109,9 @@ class Deadlines(unittest.TestCase):
         partial(s, "date di un adempimento in conflitto")
         s["questions"] = [{"id": "q1", "text": "Quale dei due testi è la versione vigente alla data di consultazione?", "resolves": "a2"}]
         self.assertValid(s)
-        a["data"] = "2027-03-01"
+        a["data_fonte"] = "2026-11-30"
+        self.assertRejected(s, "CONFLITTO_FONTI ha data_fonte null")
+        a["data_fonte"] = None; a["data"] = "2027-03-01"
         self.assertRejected(s, "CONFLITTO_FONTI richiede data null")
 
     def test_no_date_in_text_and_no_calculation(self):

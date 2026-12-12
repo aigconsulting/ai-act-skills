@@ -118,7 +118,10 @@ class Scope(unittest.TestCase):
         s = base()
         for k in ("sistema", "mercato"):
             missing(s[k])
-        s["elementi_ambito"], s["fonti_da_consultare"], s["documenti"], s["rinvii"] = [], [], [], []
+        s["elementi_ambito"], s["documenti"], s["rinvii"] = [], [], []
+        for f in s["fonti_da_consultare"]:  # nella scheda bloccata le fonti si elencano comunque, come PROPOSTA
+            f.update(status="PROPOSTA", examined=False, testo_incollato=False, source_ref=None, data_fonte=None,
+                     riferimento_fonte=None, note=None)
         s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "sistema e mercato non indicati dall'utente"
         s["questions"] = [{"id": "q1", "text": "Quale sistema deve coprire la scheda?", "resolves": "sistema"},
                           {"id": "q2", "text": "In quali Stati è messo a disposizione o usato?", "resolves": "mercato"}]
@@ -126,6 +129,9 @@ class Scope(unittest.TestCase):
         self.assertValid(s)
         s["questions"] = s["questions"][:1]
         self.assertRejected(s, "servono almeno 2 domande")
+        s["questions"] = s["questions"][:1] + [{"id": "q2", "text": "In quali Stati è messo a disposizione o usato?", "resolves": "mercato"}]
+        s["fonti_da_consultare"] = []
+        self.assertRejected(s, "anche nella scheda bloccata le fonti si elencano")
 
 
 if __name__ == "__main__":

@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-risk-classifier"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "finalita_prevista", "settore")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'finalita_prevista', 'settore', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 FATTI_CATEGORIE = {"componente_di_sicurezza_o_prodotto_normato", "ambito_d_uso", "persone_interessate", "effetti_su_decisioni",
                    "profilazione", "interazione_con_persone", "contenuti_generati_o_manipolati", "capacita_generali_del_modello",
                    "altro"}
@@ -110,7 +110,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('fatti_pertinenti',))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)
@@ -128,6 +128,7 @@ def validate(doc, skills=None):
         if missing:
             errs.append("dichiarazioni_categoria: la scheda operativa ha una voce per ciascuna categoria (anche MANCANTE); mancano: "
                         + ", ".join(missing))
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('fatti_pertinenti', 'dichiarazioni_categoria'), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-high-risk-controls"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'categoria_dichiarata', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 AREE = {"gestione_dei_rischi", "dati_e_governance_dei_dati", "documentazione_tecnica", "registrazione_degli_eventi",
         "trasparenza_verso_i_deployer", "sorveglianza_umana", "accuratezza_robustezza_cibersicurezza",
         "sistema_di_gestione_della_qualita"}
@@ -98,6 +98,7 @@ def validate(doc, skills=None):
         blockers.append("aree con evidenza mancante, da confermare o in conflitto")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('aree',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

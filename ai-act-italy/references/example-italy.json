@@ -84,10 +84,10 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti richiamate dalla legge nazionale (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente; data_fonte è la data di versione indicata nel testo: esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
-      "data_fonte": "2026-12-10",
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente, versione consolidata del 2026-07-27 indicata nel testo (esempio)",
+      "data_fonte": "2026-07-27",
       "fonti": []
     },
     {
@@ -97,9 +97,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti sulle professioni intellettuali e sul lavoro (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "Normattiva, testo vigente incollato dall'utente (esempio)",
+      "source_ref": "Normattiva, testo vigente incollato dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -110,9 +110,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti pertinenti agli ambiti (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "Normattiva, testi di settore incollati dall'utente (esempio)",
+      "source_ref": "Normattiva, testi di settore incollati dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -123,9 +123,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "indicazioni pertinenti all'ambito del lavoro (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "sito istituzionale, indicazioni incollate dall'utente (esempio)",
+      "source_ref": "sito istituzionale, indicazioni incollate dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     }

@@ -56,7 +56,7 @@
       "note": "data inventata per l'esempio: nella scheda reale si riporta solo come si legge nel testo incollato",
       "examined": true,
       "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio), disposizioni finali",
-      "data_fonte": "2026-12-10",
+      "data_fonte": "2026-07-27",
       "fonti": []
     },
     {
@@ -125,10 +125,10 @@
       "testo_incollato": true,
       "riferimento_fonte": "disposizioni finali (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente; data_fonte è la data di versione indicata nel testo: esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
-      "data_fonte": "2026-12-10",
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente, versione consolidata del 2026-07-27 indicata nel testo (esempio)",
+      "data_fonte": "2026-07-27",
       "fonti": []
     },
     {
@@ -138,9 +138,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "parte sulle date (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -151,9 +151,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "rettifiche pertinenti (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, rettifiche incollate dall'utente (esempio)",
+      "source_ref": "EUR-Lex, rettifiche incollate dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -164,9 +164,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "sezione sull'applicazione nel tempo (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     }

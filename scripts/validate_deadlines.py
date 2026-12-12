@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-deadlines"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "perimetro", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = ("soggetto", "perimetro")
+ESSENZIALI = ('perimetro', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 # Categorie come in ai-act-risk-classifier: solo dichiarate o lette, mai assegnate.
 CATEGORIE = {"alto_rischio_componente_o_prodotto", "alto_rischio_ambito_d_uso", "trasparenza", "modello_uso_generale", "altra"}
 TEMI = {"pratiche_vietate", "alfabetizzazione", "modelli_uso_generale", "sistemi_alto_rischio", "trasparenza",
@@ -144,7 +144,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('adempimenti',))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)
@@ -157,6 +157,7 @@ def validate(doc, skills=None):
         blockers.append("adempimenti con data mancante, da confermare, non leggibile o in conflitto")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('adempimenti',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

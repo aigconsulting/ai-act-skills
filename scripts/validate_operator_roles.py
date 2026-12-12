@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-operator-roles"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 RUOLI = {"fornitore", "deployer", "importatore", "distributore", "rappresentante_autorizzato"}
 FATTI_ATTORE = ("sviluppa", "nome_o_marchio_proprio", "usa_il_sistema", "stabilito_ue")
 DOC_CATEGORIE = {"contratto_di_fornitura", "contratto_di_distribuzione", "mandato_rappresentante", "documentazione_tecnica",
@@ -102,7 +102,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('attori', 'modifiche'))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)
@@ -116,6 +116,7 @@ def validate(doc, skills=None):
         blockers.append("modifiche non dichiarate (nemmeno come assenti) o da confermare")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('modifiche',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

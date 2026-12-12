@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-conformity"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'categoria_dichiarata', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"percorso_di_valutazione", "organismo_notificato", "dichiarazione_ue", "marcatura", "registrazione"}
 DOC_CATEGORIE = {"dichiarazione_ue", "certificato_dell_organismo", "documentazione_tecnica", "procedura_interna",
                  "ricevuta_di_registrazione", "contratto", "altro"}
@@ -79,6 +79,7 @@ def validate(doc, skills=None):
         blockers.append("elementi non dichiarati né letti, da confermare o in conflitto")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('elementi',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

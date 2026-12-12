@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-scope"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "mercato", "finalita", "stabilimento")
-ESSENZIALI = ("soggetto", "sistema", "mercato")
+ESSENZIALI = ('sistema', 'mercato', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TEMI = ("funzionamento_dichiarato", "immissione_o_messa_in_servizio", "uso_nell_unione", "output_usato_nell_unione",
         "difesa_o_sicurezza_nazionale", "ricerca_e_sviluppo", "uso_personale_non_professionale", "licenza_libera",
         "autorita_paesi_terzi_o_organizzazioni_internazionali")
@@ -77,6 +77,7 @@ def validate(doc, skills=None):
         missing = [t for t in TEMI if t not in seen]
         if missing:
             errs.append("elementi_ambito: la scheda operativa ha una voce per ciascun tema (anche MANCANTE); mancano: " + ", ".join(missing))
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('elementi_ambito',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

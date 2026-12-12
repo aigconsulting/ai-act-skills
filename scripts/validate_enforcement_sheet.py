@@ -27,6 +27,11 @@ ROLES = {"fornitore", "deployer", "altro"}
 JURISDICTIONS = {"italia", "altro_stato_membro"}
 TRIGGERS = {"richiesta_autorita", "segnalazione", "nessuno"}
 INPUT_KEYS = ("subject_role", "jurisdiction", "sector", "trigger_event")
+# Ordine di priorità delle domande sui dati minimi (SKILL, «Input necessari»): con più di 3 dati mancanti le domande vanno
+# sui primi tre e il restante si nomina in outcome_reason.
+PRIORITY = ("subject_role", "jurisdiction", "trigger_event", "sector")
+INPUT_NAMES = {"subject_role": ("ruol",), "jurisdiction": ("giurisdizion", "stato membro", "stato"), "trigger_event": ("event",),
+               "sector": ("settor",)}
 AUTHORITY_CATEGORIES = (
     "vigilanza_mercato", "autorita_notificante", "ufficio_ia_ue", "protezione_dati",
     "autorita_settoriale", "tutela_diritti_fondamentali",
@@ -96,6 +101,9 @@ CONDITIONAL_HINT = re.compile(
     r"eventuale|eventuali|oppure|ovvero|quale|quali|dubbio|da\s+confermare)\b|\?",
     re.IGNORECASE,
 )
+# Dichiarazione di un terzo riferita dall'utente: DICHIARATO con nota sulla provenienza, mai VERIFICATO.
+THIRD_PARTY_RE = re.compile(r"\b(?:ci|mi|gli|le|vi)\s+(?:ha|hanno)\s+(?:detto|riferito|assicurato|confermato)\b|\bce\s+l'\s*ha(?:nno)?\s+dett\w+|\ba\s+voce\b|"
+                            r"\b(?:al|per)\s+telefono\b|\btelefonat\w+|\boralmente\b|\briferit\w+\s+dall?'?\s*utente\b", re.IGNORECASE)
 ID_RE = {"source": re.compile(r"^F\d{1,3}$"), "question": re.compile(r"^Q\d{1,3}$")}
 DATE_IN_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -137,13 +145,38 @@ def _walk_keys(node, path, errs):
             _walk_keys(v, f"{path}[{i}]", errs)
 
 
-def _walk_values(node, path, errs):
+# Citazione del messaggio nella nota di una voce DICHIARATO: tra virgolette caporali «…» e attribuita all'utente (fuori
+# dalle virgolette la nota nomina l'utente o il suo messaggio). È testo dell'utente: il filtro sulle conclusioni non la
+# legge; importi, norme e termini restano rifiutati anche dentro le virgolette.
+QUOTE_RE = re.compile(r"«[^«»]{1,400}»")
+QUOTE_ATTRIBUTION_RE = re.compile(r"\b(utente|messagg\w+)\b", re.IGNORECASE)
+
+
+def _declared_notes(node, path="$", out=None):
+    out = set() if out is None else out
     if isinstance(node, dict):
+        if node.get("status") == "DICHIARATO" and isinstance(node.get("note"), str):
+            out.add(f"{path}.note")
         for k, v in node.items():
-            _walk_values(v, f"{path}.{k}", errs)
+            _declared_notes(v, f"{path}.{k}", out)
     elif isinstance(node, list):
         for i, v in enumerate(node):
-            _walk_values(v, f"{path}[{i}]", errs)
+            _declared_notes(v, f"{path}[{i}]", out)
+    return out
+
+
+def _strip_user_quotes(text):
+    rest = QUOTE_RE.sub(" ", text)
+    return rest if rest != text and QUOTE_ATTRIBUTION_RE.search(rest) else text
+
+
+def _walk_values(node, path, errs, quoted_notes=frozenset()):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            _walk_values(v, f"{path}.{k}", errs, quoted_notes)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            _walk_values(v, f"{path}[{i}]", errs, quoted_notes)
     elif isinstance(node, str):
         # importi: vietati ovunque, anche nelle citazioni della richiesta
         for pat in AMOUNT_PATTERNS:
@@ -157,7 +190,8 @@ def _walk_values(node, path, errs):
                 if re.search(pat, node, re.IGNORECASE):
                     errs.append(f"{path}: norma, articolo o termine nel testo libero: gli estremi si riportano solo in sources (titolo, locator) di una fonte esaminata")
                     break
-        for sentence in re.split(r"(?<=[.;!?])\s+", node):
+        text = _strip_user_quotes(node) if path in quoted_notes else node
+        for sentence in re.split(r"(?<=[.;!?])\s+", text):
             if CONDITIONAL_HINT.search(sentence):
                 continue
             for pat in CONCLUSION_PATTERNS:
@@ -256,13 +290,16 @@ def check_item(item, where, by_id, errs, extra_keys=(), normative=False, value_e
             errs.append(f"{where}: VERIFICATO con fonte non esaminata o senza data di consultazione")
         elif normative and all(s.get("kind") == "documento_del_soggetto" for s in srcs):
             errs.append(f"{where}: VERIFICATO su un elemento normativo richiede una fonte ufficiale, non solo un documento del soggetto")
+    if status == "VERIFICATO" and any(isinstance(t, str) and THIRD_PARTY_RE.search(t) for t in (ref, note)):
+        errs.append(f"{where}: dichiarazione di un terzo riferita dall'utente («ci ha detto», «a voce», «al telefono»): DICHIARATO con nota sulla provenienza, mai VERIFICATO")
     if status == "DICHIARATO" and not (isinstance(ref, str) and DATE_IN_TEXT.search(ref)):
         errs.append(f"{where}: DICHIARATO richiede reference con messaggio e data (AAAA-MM-GG)")
     if status == "DECISIONE_APPROVATA" and not (isinstance(ref, str) and DATE_IN_TEXT.search(ref)):
         errs.append(f"{where}: DECISIONE_APPROVATA richiede reference con estremi e data dell'approvazione")
     if status == "CONFLITTO_FONTI":
-        if len(set(sids)) < 2 or not all(s.get("examined") is True for s in srcs) or len(srcs) < 2:
-            errs.append(f"{where}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte e esaminate")
+        # Almeno due fonti distinte ed esaminate; le altre fonti citate dalla voce possono essere ancora da consultare.
+        if len({s.get("id") for s in srcs if s.get("examined") is True}) < 2:
+            errs.append(f"{where}: CONFLITTO_FONTI richiede almeno due fonti documentali distinte ed esaminate fra le source_ids")
         if not meaningful(note, min_words=3, min_chars=15):
             errs.append(f"{where}: CONFLITTO_FONTI richiede una nota che dice in che cosa le fonti divergono")
     if status in {"NON_APPLICABILE", "NON_VERIFICABILE", "DA_CONFERMARE", "IPOTESI"} and not meaningful(note, min_words=3, min_chars=15):
@@ -278,7 +315,7 @@ def validate(plan, root=ROOT, today=None):
         return ["la scheda deve essere un oggetto JSON"]
     skills = set(repo_skills(root))
     _walk_keys(plan, "$", errs)
-    _walk_values(plan, "$", errs)
+    _walk_values(plan, "$", errs, _declared_notes(plan))
     allowed = {"schema_version", "request_summary", "subject_role", "jurisdiction", "member_state", "sector",
                "trigger_event", "request_document", "response_deadline", "sources", "authorities", "channels",
                "documentation", "sanction_categories", "sanction_factors", "questions", "referrals",
@@ -359,7 +396,13 @@ def validate(plan, root=ROOT, today=None):
         if dl is not None:
             errs.append("response_deadline: deve essere null se l'evento non è una richiesta dell'autorità")
 
-    missing_inputs = [k for k in INPUT_KEYS if inputs[k].get("value") is None]
+    # Dati minimi: mancanti o da confermare (BLOCCATO_DA_DATI), in conflitto o non verificabili (BLOCCATO_DA_FONTI), come
+    # nelle skill dei lotti 1-3. Un indizio (una città italiana senza «siamo in Italia») è DA_CONFERMARE.
+    stuck_inputs = [k for k in INPUT_KEYS if inputs[k].get("status") in ("CONFLITTO_FONTI", "NON_VERIFICABILE")]
+    missing_inputs = [k for k in INPUT_KEYS if k not in stuck_inputs
+                      and (inputs[k].get("value") is None or inputs[k].get("status") in ("MANCANTE", "DA_CONFERMARE"))]
+    blocked = bool(missing_inputs or stuck_inputs)
+    askable_inputs = missing_inputs + stuck_inputs
     # --- sezioni di lavoro (possono essere vuote solo se mancano dati minimi)
     def section(name, extra_key, enum, normative, required=None):
         items = plan.get(name)
@@ -374,17 +417,29 @@ def validate(plan, root=ROOT, today=None):
             if isinstance(it, dict):
                 k = it.get(extra_key)
                 if extra_key == "label":
-                    if not meaningful(k, min_words=2, min_chars=8):
-                        errs.append(f"{w}.label: descrizione assente o segnaposto")
+                    if not meaningful(k, min_chars=3):
+                        errs.append(f"{w}.label: etichetta assente o segnaposto (basta un'etichetta breve, anche una parola)")
                 elif k not in enum:
                     errs.append(f"{w}.{extra_key}: deve essere uno fra {sorted(enum)}")
                 elif extra_key != "label":
                     seen.append(k)
         return seen
 
+    if blocked:
+        # Scheda bloccata: le fonti da consultare si elencano comunque (almeno il testo del regolamento, examined false se non
+        # incollato); le sezioni di lavoro restano vuote salvo le voci che l'utente ha già dichiarato o che si leggono in una
+        # fonte esaminata: una voce MANCANTE o PROPOSTA aperta dalla skill è inventata.
+        if not any(s.get("kind") == "testo_regolamento" for s in by_id.values()):
+            errs.append("sources: anche nella scheda bloccata le fonti da consultare si elencano (almeno il testo del regolamento, "
+                        "examined false se non incollato)")
+        for name in ("authorities", "channels", "documentation", "sanction_categories", "sanction_factors"):
+            for i, it in enumerate(plan.get(name) or []):
+                if isinstance(it, dict) and it.get("status") in ("MANCANTE", "PROPOSTA"):
+                    errs.append(f"{name}[{i}]: voce {it['status']} in una scheda bloccata: la sezione resta vuota salvo ciò che "
+                                "l'utente ha già dichiarato o che si legge in una fonte esaminata (la skill non apre voci)")
     seen = section("authorities", "category", set(AUTHORITY_CATEGORIES), True)
     for cat in AUTHORITY_CATEGORIES:
-        if cat not in seen and not (missing_inputs and not seen):
+        if cat not in seen and not (blocked and not seen):
             errs.append(f"authorities: categoria '{cat}' assente (se non pertinente, stato NON_APPLICABILE con nota)")
     if len(seen) != len(set(seen)):
         errs.append("authorities: categoria duplicata")
@@ -393,7 +448,7 @@ def validate(plan, root=ROOT, today=None):
     section("sanction_categories", "label", None, True)
     section("sanction_factors", "group", FACTOR_GROUPS, True)
     for name in ("channels", "documentation", "sanction_categories", "sanction_factors"):
-        if isinstance(plan.get(name), list) and not plan[name] and not missing_inputs:
+        if isinstance(plan.get(name), list) and not plan[name] and not blocked:
             errs.append(f"{name}: almeno una voce (anche MANCANTE o NON_APPLICABILE con nota)")
     if isinstance(plan.get("documentation"), list):
         for i, it in enumerate(plan["documentation"]):
@@ -425,8 +480,8 @@ def validate(plan, root=ROOT, today=None):
                 errs.append(f"{w}.text: una sola domanda per voce")
             if q.get("input") not in INPUT_KEYS:
                 errs.append(f"{w}.input: deve essere uno fra {list(INPUT_KEYS)}")
-            elif q["input"] not in missing_inputs:
-                errs.append(f"{w}.input: '{q['input']}' non è mancante, nessuna domanda")
+            elif q["input"] not in askable_inputs:
+                errs.append(f"{w}.input: '{q['input']}' non è mancante, da confermare o in conflitto: nessuna domanda")
             elif q["input"] in qinputs:
                 errs.append(f"{w}.input: una sola domanda per dato mancante")
             else:
@@ -434,9 +489,21 @@ def validate(plan, root=ROOT, today=None):
             extra = set(q) - {"id", "text", "input"}
             if extra:
                 errs.append(f"{w}: campi non previsti {sorted(extra)}")
+        ordered = [k for k in PRIORITY if k in askable_inputs]
+        if len(ordered) > MAX_QUESTIONS:
+            skipped = [k for k in ordered[:MAX_QUESTIONS] if k not in qinputs]
+            if skipped:
+                errs.append("questions: più dati minimi mancanti che domande: le domande vanno sui primi in ordine di priorità ("
+                            + ", ".join(ordered[:MAX_QUESTIONS]) + "); manca " + ", ".join(skipped))
+            reason = plan.get("outcome_reason") if isinstance(plan.get("outcome_reason"), str) else ""
+            unnamed = [k for k in ordered[MAX_QUESTIONS:]
+                       if k not in reason and not any(n in reason.lower() for n in INPUT_NAMES[k])]
+            if unnamed:
+                errs.append("outcome_reason: i dati minimi mancanti rimasti senza domanda si nominano nel motivo dell'esito ("
+                            + ", ".join(unnamed) + ")")
         if missing_inputs and not questions:
             errs.append(f"questions: dati minimi mancanti {missing_inputs}: serve almeno una domanda (massimo {MAX_QUESTIONS})")
-        if not missing_inputs and questions:
+        if not askable_inputs and questions:
             errs.append("questions: nessun dato minimo mancante, nessuna domanda")
     if isinstance(referrals, list):
         for i, r in enumerate(referrals):
@@ -477,23 +544,25 @@ def validate(plan, root=ROOT, today=None):
             errs.append("outcome_reason: deve essere null quando l'esito è COMPLETO")
     elif not meaningful(reason, min_words=3, min_chars=15):
         errs.append("outcome_reason: motivo obbligatorio e non segnaposto se l'esito non è COMPLETO")
-    any_examined = any(s.get("examined") is True for s in by_id.values())
+    # Esito come nelle skill dei lotti 1-3: una fonte non incollata né esaminata è una fonte da consultare (PROPOSTA) e non
+    # blocca la scheda; BLOCCATO_DA_FONTI solo con un dato minimo in conflitto o non verificabile.
     blocking = [p for p, st in statuses if st in BLOCKING]
     unexamined = [sid for sid, s in by_id.items() if s.get("examined") is not True]
     rd_open = (trig.get("value") == "richiesta_autorita" and isinstance(rd, dict) and rd.get("examined") is not True)
+    refused = isinstance(refusals, list) and bool(refusals)
     if missing_inputs:
         expected = "BLOCCATO_DA_DATI"
-    elif not any_examined:
+    elif stuck_inputs:
         expected = "BLOCCATO_DA_FONTI"
-    elif blocking or unexamined or rd_open:
+    elif blocking or unexamined or rd_open or refused:
         expected = "PARZIALE"
     else:
         expected = "COMPLETO"
     if outcome != expected:
-        why = {"BLOCCATO_DA_DATI": f"dati minimi mancanti {missing_inputs}",
-               "BLOCCATO_DA_FONTI": "dati minimi presenti ma nessuna fonte esaminata e datata",
-               "PARZIALE": "almeno una fonte esaminata ma restano elementi bloccanti, fonti non esaminate o la richiesta dell'autorità non esaminata",
-               "COMPLETO": "nessun elemento bloccante, tutte le fonti esaminate"}[expected]
+        why = {"BLOCCATO_DA_DATI": f"dati minimi mancanti o da confermare {missing_inputs}",
+               "BLOCCATO_DA_FONTI": f"dati minimi in conflitto o non verificabili {stuck_inputs}",
+               "PARZIALE": "dati minimi noti, ma restano voci bloccanti, fonti da consultare non esaminate, la richiesta dell'autorità non esaminata o richieste rifiutate",
+               "COMPLETO": "dati minimi noti, nessuna voce bloccante, tutte le fonti esaminate, nessun rifiuto"}[expected]
         errs.append(f"outcome: {outcome} incoerente, le regole portano a {expected} ({why})")
     return errs
 

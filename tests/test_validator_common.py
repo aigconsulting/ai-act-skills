@@ -72,6 +72,15 @@ def missing(o):
     return o
 
 
+def blocked_registers(s):
+    """Scheda bloccata: i registri restano vuoti salvo le voci dichiarate o lette (tolte le voci MANCANTE o PROPOSTA)."""
+    keep = {"fonti_da_consultare", "documenti", "questions", "rinvii", "not_covered", "refused"}
+    for k, v in s.items():
+        if isinstance(v, list) and k not in keep:
+            s[k] = [x for x in v if not (isinstance(x, dict) and x.get("status") in ("MANCANTE", "PROPOSTA"))]
+    return s
+
+
 def doc_not_provided(i="dx"):
     return {"id": i, "categoria": "altro", "descrizione": "documento citato dall'utente e non allegato", "fornito": False,
             "status": "DICHIARATO", "note": NOTE, "examined": False, "source_ref": None, "data_fonte": None, "fonti": []}
@@ -257,7 +266,7 @@ class Questions(Base):
 
     def test_essentials_first(self):
         for skill, v, s in self.each():
-            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0], s=s)
+            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0], s=s); blocked_registers(s)
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
             qs = [{"id": "q1", "text": "Puoi incollare il testo della fonte?", "resolves": fid},
                   {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": obj(skill)}]

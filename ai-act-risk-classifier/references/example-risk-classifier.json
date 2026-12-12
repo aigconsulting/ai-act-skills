@@ -197,10 +197,10 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti sulla classificazione e allegato sugli ambiti d'uso (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente; data_fonte è la data di versione indicata nel testo: esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
-      "data_fonte": "2026-12-10",
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente, versione consolidata del 2026-07-27 indicata nel testo (esempio)",
+      "data_fonte": "2026-07-27",
       "fonti": []
     },
     {
@@ -210,9 +210,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "sezioni sugli esempi pratici (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -223,9 +223,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti che modificano l'allegato sugli ambiti d'uso (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     },
@@ -236,9 +236,9 @@
       "testo_incollato": true,
       "riferimento_fonte": "parti sull'ambito dell'atto (esempio)",
       "status": "VERIFICATO",
-      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "note": "testo incollato dall'utente senza una data di versione propria: data_fonte è la data di consultazione dichiarata dall'utente (data di consultazione); esaminato dalla skill",
       "examined": true,
-      "source_ref": "EUR-Lex, atto di armonizzazione incollato dall'utente (esempio)",
+      "source_ref": "EUR-Lex, atto di armonizzazione incollato dall'utente, data di consultazione 2026-12-10 (esempio)",
       "data_fonte": "2026-12-10",
       "fonti": []
     }
