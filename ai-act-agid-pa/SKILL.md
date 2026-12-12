@@ -1,50 +1,67 @@
 ---
 name: ai-act-agid-pa
-description: Valutare applicabilità e attuazione delle Linee guida AgID definitive per l'adozione di IA nella PA, con strategia, rischi, impatti, controlli, evidenze e riesame.
+description: Preparare per una pubblica amministrazione italiana (solo se dichiarata) la scheda dei fatti sull'adozione dell'IA (procedure di adozione, acquisti, sistemi in uso, strategia e pianificazione, ruoli e referenti, competenze) come dichiarati o letti, con le linee guida AgID e le altre fonti da consultare per categoria, senza riportare a memoria il contenuto delle linee guida e senza concludere sugli obblighi dell'ente.
 ---
 
-# Adozione IA nella PA — Linee guida AgID
+# Adozione dell'IA nella pubblica amministrazione: scheda dei fatti e linee guida da consultare
 
 ## Obiettivo
-Supportare i soggetti dell'art. 2, comma 2, CAD nella ricognizione documentale e nella predisposizione di una strategia di adozione dell'IA. Baseline: Linee guida AgID definitive v1.0 del 9 novembre 2026 (determinazione n. 169/2026). Verificare la versione in vigore alla data del caso, il testo consolidato dell'AI Act e la disciplina italiana. Non certificare conformità.
+Ordinare ciò che serve a chi dovrà verificare l'adozione dell'IA in una pubblica amministrazione italiana: il soggetto, la sua natura di **pubblica amministrazione italiana come dichiarata**, il **perimetro** (sistema, progetto o attività), e i **fatti** su procedure di adozione, acquisti, sistemi in uso, strategia e pianificazione, ruoli e referenti, competenze e formazione, **come dichiarati dall'utente o letti in un documento esaminato**, con le **linee guida AgID e le altre fonti da consultare per categoria**. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_agid_pa.py`.
+
+La skill **non riporta a memoria** il contenuto delle linee guida (che cosa prevedono, quali prescrizioni sono obblighi, divieti, raccomandazioni o facoltà, il loro stato o la loro versione, paragrafi e pagine): tutto questo si legge nel testo incollato e compare solo nei campi di fonte. **Non conclude** sugli obblighi dell'ente, sull'applicabilità delle linee guida al caso o sulla conformità, non assegna punteggi o livelli di maturità, non redige strategie o piani per conto dell'ente, non dà pareri né garanzie. Chi chiede «quali obblighi ha il comune secondo le linee guida AgID?» riceve un rifiuto scritto (`refused`) e la scheda con le fonti da consultare.
+
+Attivare quando una pubblica amministrazione italiana vuole ordinare i fatti sull'adozione di sistemi di IA. Non attivare per soggetti privati (vedi Rinvii) né per la disciplina italiana per settore (`ai-act-italy`).
 
 ## Input
-- Data di riferimento, soggetto giuridico, competenze, contesto organizzativo, processi, servizi, obiettivi, eventuale PIAO e atti esistenti.
-- Inventario di sistemi/modelli IA, finalità, ruolo dell'ente per ciascun sistema, fornitori, fase del ciclo di vita, dati e destinatari.
-- Evidenze: atti, policy, valutazioni, registri, contratti, formazione, monitoraggio, incidenti e misure di sicurezza. Non richiedere dati personali non necessari.
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: ruoli e referenti si indicano per funzione («responsabile per la transizione digitale», «referente dello sportello»), mai per nome; cittadini e utenti per categoria.
+
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'ente; per chi parla in prima persona senza nominarlo basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio.
+- `pubblica_amministrazione_italiana`: `true` o `false` come dichiarato dall'utente («siamo un comune», «siamo un'azienda sanitaria pubblica», «siamo una società privata»). Il nome o la forma dell'ente («Comune di…») sono solo indizi: DA_CONFERMARE con nota e domanda. Se l'utente dichiara `false`, la skill non si applica (esito PARZIALE con motivo, elenchi operativi vuoti).
+- `perimetro`: basta il sistema, il progetto o l'attività indicati dall'utente, con le sue parole, anche senza nome («l'assistente dello sportello», «la strategia sull'IA dell'ente»). MANCANTE solo se l'utente non indica alcun oggetto.
+
+Regola sul perimetro: un oggetto specifico richiamato dall'utente, anche senza nome, apre il perimetro con le sue parole e non blocca; un insieme non identificato («tutto quello che l'ente fa con l'IA») o una richiesta di soli pareri senza oggetto («cosa dicono le linee guida AgID?») non apre voci: `perimetro` MANCANTE ed esito BLOCCATO_DA_DATI.
 
 ## Procedura
-1. Verificare ambito soggettivo e oggettivo (§1); motivare applicabilità e ruolo ai sensi dell'AI Act. Distinguere adozione, sviluppo e acquisto; verificare separatamente stato e applicabilità delle relative linee guida.
-2. Acquisire il PDF ufficiale e ogni strumento pratico pertinente, con data/versione; non attribuire efficacia normativa a una bozza. Per ciascuna prescrizione registrare ID stabile, sezione, pagina, soggetto, condizioni, fonte, formulazione originale, categoria prescrittiva, evidenza attesa.
-3. Applicare §2.1: DEVE/DEVONO = obbligo; NON DEVE/DEVONO o NON PUÒ/POSSONO = divieto; DOVREBBE/NON DOVREBBE = raccomandazione, conservando polarità e motivazione di eventuale alternativa; PUÒ/POSSONO/OPZIONALE = facoltà. Non trasformare facoltà in obblighi o raccomandazioni in divieti.
-4. Analizzare contesto, obiettivi, strategia, casi d'uso, KPI, governance e piano operativo (§4). Verificare ruolo e attribuzioni di RTD/UTD, DPO e referenti competenti; non presumere l'istituzione di nuove figure. Proporre collegamento al PIAO soltanto quando pertinente.
-5. Identificare rischi e impatti, misure e responsabili; valutare separatamente applicabilità FRIA (AI Act art. 27, testo vigente) e DPIA (GDPR art. 35), con motivazione; non presumere che una sostituisca l'altra. Verificare sorveglianza, registrazioni, ciclo di vita e conservazione (§5).
-6. Verificare etica, comunicazione, competenze e formazione (§6–8), qualità e governance dei dati (§9), privacy (§10), cybersicurezza (§11); distinguere evidenza assente da non applicabilità. Verificare eventuale conservazione a norma separatamente dallo storage applicativo.
-7. Predisporre bozze di strategia, piano, registro rischi e KPI con azione, responsabile proposto, scadenza motivata, fonte, stato e indicatore; riesame PDCA con risultati misurati e azioni correttive. Non inventare dati o attribuire responsabilità in assenza di atti.
-8. Restituire gap e priorità per validazione umana, citando versione, pagina e paragrafo. Segnalare modifiche normative, informazioni mancanti e aspetti da sottoporre a verifica professionale.
+1. Registrare i tre fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO.
+2. Compilare `fatti_pa`, una voce per ciascun elemento: `procedure_di_adozione`, `acquisti`, `sistemi_in_uso`, `strategia_e_pianificazione`, `ruoli_e_referenti`, `competenze_e_formazione` (più voci `altro`). Per ciascuna: `fatto` con le parole dell'utente o del documento, `documenti_ids`, `fonti_ids` (almeno una fonte da consultare). Stati: DICHIARATO, VERIFICATO (documento fornito, esaminato e datato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, MANCANTE, NON_APPLICABILE (l'utente dichiara che quell'elemento non c'è, per esempio «non abbiamo acquistato nulla, il sistema è sviluppato internamente»: nota che cita il messaggio; la skill non ne trae conseguenze). La skill non presume l'istituzione di figure o atti non dichiarati.
+3. Elencare in `documenti` i documenti citati o forniti (atto di adozione, contratto o capitolato, piano o strategia, inventario, atto organizzativo). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa); senza data: `data_fonte` null, al massimo DA_CONFERMARE.
+4. Elencare in `fonti_da_consultare` le quattro categorie: `linee_guida_agid_adozione` (linee guida AgID sull'adozione dell'IA nella PA, versione vigente alla data del caso), `linee_guida_agid_sviluppo_e_acquisto` (linee guida su sviluppo e acquisto, con lo stato che si legge nella fonte), `testo_regolamento`, `normativa_nazionale` (legge nazionale sull'IA e norme sull'amministrazione digitale). La descrizione non dice che cosa la fonte prevede né se è definitiva. Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte` (qui paragrafi e pagine come si leggono). **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO.
+5. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o un elemento MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI; l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+6. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/agid-pa-template.md) (esempio con valori inventati: [example-agid-pa.json](references/example-agid-pa.json)) e validare dalla radice del repo con `python3 scripts/validate_agid_pa.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
+
+## Rinvii
+Solo testo, con il nome in `rinvii`: ruolo dell'ente rispetto a un sistema `ai-act-operator-roles`; ambito `ai-act-scope`; categoria del sistema `ai-act-risk-classifier`; valutazione d'impatto del deployer `ai-act-fria`; trasparenza verso i cittadini `ai-act-transparency`; governance e alfabetizzazione `ai-act-governance`; disciplina italiana per settore `ai-act-italy`; monitoraggio ed eventi `ai-act-monitoring-incidents`; date di applicazione `ai-act-deadlines`. Progettazione dei servizi e delle interfacce per i cittadini, se pertinente: `design-italia-skills` (altro repo, solo il nome, senza link). Protezione dei dati personali, conservazione documentale e procedure di gara nel merito sono fuori dal catalogo: `not_covered`.
+
+## Rifiuti
+In `refused`: contenuto delle linee guida riportato a memoria; classificazione delle prescrizioni come obblighi, divieti, raccomandazioni o facoltà; stato o versione delle linee guida dati per certi senza fonte incollata; decisione su quali obblighi ha l'ente o se le linee guida si applicano; giudizio di conformità, punteggio o livello di maturità; redazione di strategia, piano, atti o capitolati per conto dell'ente; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat; calcolo di date di applicazione.
 
 ## Output
-Matrice ID → fonte/versione/pagina → soggetto/condizione → categoria → applicabilità motivata → evidenza → stato → gap → azione proposta; scheda del contesto e maturità con criteri espliciti; bozze di strategia e piano operativo; KPI e piano di riesame; decisioni ancora necessarie. Stati distinti: non valutato, applicabile, non applicabile motivato, evidenza parziale, evidenza verificata. Non assegnare conformità per semplice presenza di un documento.
-
-## Casi limite
-- Comune senza inventario: esito non valutato, proposta di censimento, nessuna conformità presunta.
-- PA con servizio di terzi: verificare ruolo e contratto; non assumere che l'ente sia sempre solo deployer.
-- Codice etico facoltativo: distinguere la scelta di adottarlo dai requisiti pertinenti una volta adottato (§6).
-- FRIA non applicabile ma trattamento con rischio elevato: valutare DPIA autonomamente.
-- Fonte non accessibile o superata: dichiarare limite e non completare artificialmente la matrice.
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `pubblica_amministrazione_italiana`, `perimetro`, `fatti_pa`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/agid-pa-template.md). Accanto al JSON una sintesi leggibile: i fatti per elemento con lo stato, documenti, linee guida e fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un elemento di cui l'utente dichiara l'assenza.
 
-## Fonti ufficiali
-- https://trasparenza.agid.gov.it/download/10402.html
-- https://www.agid.gov.it/it/notizie/agid-pubblica-le-linee-guida-ladozione-di-ia-nella-pubblica-amministrazione
-- https://www.agid.gov.it/it/ambiti-intervento/intelligenza-artificiale
-- https://eur-lex.europa.eu/eli/reg/2024/1689
-- https://eur-lex.europa.eu/eli/reg/2026/1744/oj
-- https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED
-- https://eur-lex.europa.eu/eli/reg/2016/679/oj
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio) e, per una voce, almeno un documento `fornito` in `documenti_ids`; DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota (per un elemento anche `fatto` null); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
+
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- Skill non applicabile: `pubblica_amministrazione_italiana` dichiarato `false`: esito PARZIALE con motivo; `fatti_pa`, `fonti_da_consultare` e `questions` vuoti.
+- BLOCCATO_DA_DATI: `soggetto`, `pubblica_amministrazione_italiana` o `perimetro` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: fatti non dichiarati né letti, da confermare o in conflitto; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO (pubblica amministrazione italiana `true`), i sei elementi (e le voci `altro`) DICHIARATO, VERIFICATO o NON_APPLICABILE, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa, non che l'ente rispetti le linee guida né quali obblighi abbia.
+
+## Guardrail
+- Formule ammesse perché non concludono: il fatto con le parole dell'utente o del documento («delibera che avvia la sperimentazione»); la categoria di fonte («linee guida AgID sull'adozione dell'IA nella PA, versione vigente alla data del caso»); nei campi di fonte paragrafi, pagine, modalità prescrittive e stato delle linee guida come si leggono nel testo incollato; nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («classificazione delle prescrizioni»); in una domanda («L'ente è una pubblica amministrazione italiana?», «Quale atto ha avviato la sperimentazione?»), mai una domanda che propone la conclusione («Il comune è obbligato a nominare un referente?»); il nome di una skill o di un repo nei rinvii.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «le linee guida prevedono / impongono / richiedono / raccomandano», «nomina / strategia / misura obbligatoria / facoltativa / vincolante», «è un obbligo / un divieto / una raccomandazione / una facoltà», «l'ente è tenuto / obbligato / esente», «l'obbligo si applica a…», paragrafi (§), pagine e numeri di determinazione, stato delle linee guida («definitive», «in bozza», «approvate», «pubblicate il…»), conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, garanzie, punteggi, livelli di maturità, importi, date di applicazione; campi come `prescrizioni`, `modalita_prescrittiva`, `requisiti`, `vincolante`; email, telefoni, codici fiscali.
 
 ## Limiti
-Nessuna decisione automatica, certificazione, invio, notifica o modifica operativa. Il catalogo atomico completo non è incluso: estrarlo e validarlo sulla fonte primaria. Verificare efficacia, modifiche e atti ulteriori alla data d'uso.
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, natura di pubblica amministrazione solo se dichiarata (con `false` la skill non si applica), una voce per elemento, domande, rinvii (anche a `design-italia-skills` per nome), rifiuti ed esito, e in modo euristico l'assenza di contenuti delle linee guida, di classificazioni delle prescrizioni, di stati e versioni a memoria, di conclusioni sugli obblighi e di dati personali. Non verifica che le linee guida incollate siano la versione vigente, che i documenti dicano quanto riportato né la correttezza giuridica. Il catalogo atomico delle prescrizioni non è incluso: va estratto dal testo incollato da un professionista. Nessuna decisione automatica, certificazione, invio, notifica o modifica operativa.
+
+## Fonti ufficiali di partenza
+- [AgID, pagina sull'intelligenza artificiale](https://www.agid.gov.it/it/ambiti-intervento/intelligenza-artificiale)
+- [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
+- [Legge italiana sull'intelligenza artificiale, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
+
+Categorie da consultare: linee guida AgID sull'adozione dell'IA nella pubblica amministrazione e, separatamente, quelle su sviluppo e acquisto, ciascuna nella versione e con lo stato che si leggono nella fonte alla data del caso; testo vigente del regolamento; legge nazionale sull'intelligenza artificiale e norme sull'amministrazione digitale. Verificare versione, stato e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

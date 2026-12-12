@@ -1,0 +1,210 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda dei fatti per l'adozione di un assistente virtuale allo sportello di un comune, con le linee guida e le fonti da consultare; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Comune di Valdisole (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "pubblica_amministrazione_italiana": {
+    "value": true,
+    "status": "DICHIARATO",
+    "note": "l'utente dichiara nel messaggio del 2026-12-11 che il soggetto è una pubblica amministrazione italiana",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "perimetro": {
+    "value": "adozione di un assistente virtuale per lo sportello anagrafe",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "fatti_pa": [
+    {
+      "id": "p1",
+      "elemento": "procedure_di_adozione",
+      "fatto": "delibera che avvia la sperimentazione dell'assistente per lo sportello anagrafe",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f3"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "delibera incollata dall'utente, approvata il 2026-09-10 (esempio), punto 1",
+      "data_fonte": "2026-09-10",
+      "fonti": []
+    },
+    {
+      "id": "p2",
+      "elemento": "acquisti",
+      "fatto": "acquisto tramite adesione a un accordo quadro, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f2"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p3",
+      "elemento": "sistemi_in_uso",
+      "fatto": "assistente virtuale per lo sportello anagrafe, in sperimentazione",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f3"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p4",
+      "elemento": "strategia_e_pianificazione",
+      "fatto": "obiettivo sull'IA inserito nel piano integrato dell'ente, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f4"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p5",
+      "elemento": "ruoli_e_referenti",
+      "fatto": "responsabile per la transizione digitale e referente dello sportello, indicati per funzione",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f4"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p6",
+      "elemento": "competenze_e_formazione",
+      "fatto": "formazione del personale dello sportello prima dell'avvio della sperimentazione",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "delibera incollata dall'utente, approvata il 2026-09-10 (esempio), punto 3",
+      "data_fonte": "2026-09-10",
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "atto_di_adozione",
+      "descrizione": "delibera di avvio della sperimentazione dell'assistente virtuale",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "delibera incollata dall'utente, approvata il 2026-09-10 (esempio)",
+      "data_fonte": "2026-09-10",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "linee_guida_agid_adozione",
+      "descrizione": "linee guida AgID sull'adozione dell'IA nella pubblica amministrazione, versione vigente alla data del caso",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezioni su strategia, ruoli e competenze (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito di AgID, testo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "linee_guida_agid_sviluppo_e_acquisto",
+      "descrizione": "linee guida AgID su sviluppo e acquisto di sistemi di IA, con lo stato indicato nella fonte",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezione sull'acquisto (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito di AgID, testo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sui deployer (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "normativa_nazionale",
+      "descrizione": "legge nazionale sull'intelligenza artificiale e norme sull'amministrazione digitale, versione vigente",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulla pubblica amministrazione (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "Normattiva, testi vigenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "design-italia-skills",
+      "motivo": "l'interfaccia dell'assistente per i cittadini si tratta nel repo sul design dei servizi pubblici"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}

@@ -2,7 +2,7 @@
 
 Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina UE e italiana: 15 skill di analisi autonome e un orchestratore di instradamento.
 
-**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo.
+**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Tutte le 15 skill di analisi autonome sono al modello pilota (`ai-act-enforcement` e i lotti 1, 2 e 3): ciascuna produce una scheda di lavoro JSON con modello, esempio con valori inventati, 10 casi di prova e un validatore verificato in CI. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo.
 
 ## Skill disponibili
 
@@ -20,7 +20,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md) | Monitoraggio successivo e incidenti: registro degli elementi del monitoraggio e degli eventi con cronologia, come dichiarati o letti, senza qualificare un evento come incidente grave, calcolare termini o redigere e inviare notifiche |
 | [`ai-act-governance`](ai-act-governance/SKILL.md) | Governance e alfabetizzazione: scheda dei fatti dichiarati o letti su inventario dei sistemi, ruoli interni, alfabetizzazione, politica d'uso e gestione delle modifiche, con stato, senza giudizi di adeguatezza, punteggi o livelli di maturità |
 | [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana: scheda di lavoro per ambito (Italia solo se dichiarata, fatti dichiarati o letti, fonti nazionali da consultare per categoria), senza contenuto normativo nazionale a memoria né autorità designate date per certe |
-| [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione IA nella PA: Linee guida AgID, strategia e assessment |
+| [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione dell'IA nella PA (solo se dichiarata): scheda dei fatti su procedure, acquisti, sistemi, pianificazione, ruoli e competenze, con le linee guida AgID e le altre fonti da consultare per categoria, senza contenuto delle linee guida a memoria né conclusioni sugli obblighi dell'ente |
 | [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione: registro degli adempimenti con data letta in una fonte incollata (con riferimento), dichiarata dall'utente o mancante, senza date a memoria, calcoli o giudizi su ritardo e tempo utile |
 | [`ai-act-enforcement`](ai-act-enforcement/SKILL.md) | Vigilanza, autorità, canali di segnalazione e categorie di sanzioni: scheda di lavoro con fonti, senza quantificare né accertare violazioni |
 | [`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) | Orchestratore: instrada la richiesta verso le skill del repo e produce un piano di lavoro verificabile |
@@ -42,7 +42,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 - [Linee guida AgID definitive per l'adozione IA nella PA (9 novembre 2026)](https://trasparenza.agid.gov.it/download/10402.html)
 - [Regolamento (UE) 2026/1744 — Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
 
-Aggiornamento 26 novembre 2026: le linee guida sull'adozione sono definitive; verificare separatamente lo stato delle linee guida su sviluppo e procurement. La skill PA distingue le modalità prescrittive del §2.1 e non sostituisce la validazione giuridica.
+Linee guida AgID: lo stato e la versione delle linee guida sull'adozione e di quelle su sviluppo e procurement vanno verificati nella fonte alla data del caso. La skill PA (`ai-act-agid-pa`) non riporta a memoria il contenuto né le modalità prescrittive delle linee guida: registra i fatti dell'ente e le linee guida da consultare, e riporta solo ciò che si legge nel testo incollato; non sostituisce la validazione giuridica.
 
 ## Utilizzo
 
@@ -98,7 +98,7 @@ Validazione degli esempi, dalla radice del repo:
 
 ## Valutazione d'impatto, calendario, monitoraggio, governance, Italia e PA (pilota, lotto 3)
 
-Sei skill con lo stesso impianto dei lotti 1 e 2 e le stesse regole comuni (`scripts/validator_common.py`, esteso senza cambiare le regole precedenti: rinvii ad altri repo solo per nome e solo dove la skill li prevede, esito per una skill che non si applica a quanto dichiarato, date di eventi e ordine della cronologia). Dati essenziali e che cosa basta per dichiararli, registri con etichette di lavoro, documenti citati o forniti, fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`), al massimo 3 domande, rinvii solo testuali e rifiuti scritti. Nessun giudizio sull'obbligo di svolgere la valutazione d'impatto, sulla gravità o accettabilità dei rischi, nessuna data di applicazione a memoria o calcolata (le date si leggono solo da fonti incollate o sono dichiarate), nessuna qualificazione di «incidente grave», nessun termine calcolato né notifica redatta o inviata, nessun giudizio di adeguatezza né punteggio di maturità, nessun contenuto normativo nazionale o di linee guida a memoria né autorità designate date per certe, nessuna conclusione sugli obblighi di una pubblica amministrazione, nessun articolo fuori dai campi di fonte, nessun dato personale.
+Sei skill con lo stesso impianto dei lotti 1 e 2 e le stesse regole comuni (`scripts/validator_common.py`, esteso senza cambiare le regole precedenti: rinvii ad altri repo solo per nome e solo dove la skill li prevede, esito per una skill che non si applica a quanto dichiarato, date di eventi e ordine della cronologia, formule su a chi si applica un obbligo). Dati essenziali e che cosa basta per dichiararli, registri con etichette di lavoro, documenti citati o forniti, fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`), al massimo 3 domande, rinvii solo testuali e rifiuti scritti. Nessun giudizio sull'obbligo di svolgere la valutazione d'impatto, sulla gravità o accettabilità dei rischi, nessuna data di applicazione a memoria o calcolata (le date si leggono solo da fonti incollate o sono dichiarate), nessuna qualificazione di «incidente grave», nessun termine calcolato né notifica redatta o inviata, nessun giudizio di adeguatezza né punteggio di maturità, nessun contenuto normativo nazionale o di linee guida a memoria né autorità designate date per certe, nessuna conclusione sugli obblighi di una pubblica amministrazione, nessun articolo fuori dai campi di fonte, nessun dato personale.
 
 Limiti: come per i lotti precedenti, i validatori controllano forma, stati, coerenza fra stato ed evidenza ed esito, e in modo euristico le formule di conclusione; non verificano che le fonti dicano quanto riportato né il merito giuridico. I casi di prova non sono ancora stati eseguiti con un agente isolato.
 
@@ -108,7 +108,8 @@ Validazione degli esempi, dalla radice del repo:
 - [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md): `python3 scripts/validate_monitoring_incidents.py ai-act-monitoring-incidents/references/example-monitoring-incidents.json` ([casi di prova](ai-act-monitoring-incidents/references/test-cases.md))
 - [`ai-act-governance`](ai-act-governance/SKILL.md): `python3 scripts/validate_governance.py ai-act-governance/references/example-governance.json` ([casi di prova](ai-act-governance/references/test-cases.md))
 - [`ai-act-italy`](ai-act-italy/SKILL.md): `python3 scripts/validate_italy.py ai-act-italy/references/example-italy.json` ([casi di prova](ai-act-italy/references/test-cases.md))
+- [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md): `python3 scripts/validate_agid_pa.py ai-act-agid-pa/references/example-agid-pa.json` ([casi di prova](ai-act-agid-pa/references/test-cases.md))
 
 ## Progetto e limiti
 
-La [scheda obiettivo](https://github.com/aigconsulting/ai-act-skills/issues/1) documenta perimetro e criteri di accettazione. Sono ancora da implementare test automatici, un catalogo HTTP/versionato, casi di prova E2E, integrazioni applicative e review giuridica. La presenza del file SKILL.md non certifica il risultato prodotto da un agente.
+La [scheda obiettivo](https://github.com/aigconsulting/ai-act-skills/issues/1) documenta perimetro e criteri di accettazione. Tutte le 15 skill di analisi autonome sono al modello pilota, con validatori e test automatici in CI; sono ancora da fare l'esecuzione dei casi di prova con un agente isolato (oggi solo per l'orchestratore), un catalogo HTTP/versionato, integrazioni applicative e review giuridica. La presenza del file SKILL.md non certifica il risultato prodotto da un agente.
