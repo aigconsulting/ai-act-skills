@@ -32,7 +32,7 @@ La scheda è un file JSON validabile con `python3 scripts/validate_enforcement_s
 
 ## Fonte
 
-`{ "id": "F1", "kind", "title", "url", "version_or_date", "consulted_on", "examined", "locator" }`. `kind`: `testo_regolamento`, `atti_autorita`, `linee_guida`, `provvedimenti`, `atto_nazionale`, `documento_del_soggetto`. `consulted_on` è una data AAAA-MM-GG solo se `examined` è true, altrimenti `null`; `locator` (riferimento puntuale) solo per fonti esaminate. Gli estremi di norme e articoli compaiono solo in `title`, `version_or_date` e `locator`.
+`{ "id": "F1", "kind", "title", "url", "version_or_date", "consulted_on", "examined", "locator" }`. `kind`: `testo_regolamento`, `atti_autorita`, `linee_guida`, `provvedimenti`, `atto_nazionale`, `documento_del_soggetto`. `consulted_on` è una data AAAA-MM-GG (consultazione dichiarata dall'utente o esame del testo incollato) solo se `examined` è true, altrimenti `null`; `version_or_date` è la data di versione indicata nel testo, `null` se il testo non ne indica una; `locator` (riferimento puntuale) solo per fonti esaminate. Gli estremi di norme e articoli compaiono solo in `title`, `version_or_date` e `locator`.
 
 ## Scheletro
 

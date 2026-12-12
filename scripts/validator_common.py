@@ -19,7 +19,8 @@ extra_assertive).
 Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLITTO_FONTI con data_fonte null (le date
 stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita all'utente, nella nota di un dato DICHIARATO
 esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali); nei motivi e nei temi di refused e not_covered il nome del tema
-rifiutato («livello di maturità») è ammesso, mai un valore.
+rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un testo incollato senza data di versione
+propria = data di consultazione dichiarata dall'utente, con nota che lo dice.
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -223,6 +224,24 @@ def message_date_as_source(source_ref, data_fonte):
             doc = [x.end() for x in DOC_MARK_RE.finditer(clause)]
             verdicts.append("msg" if msg and (not doc or msg[-1] > doc[-1]) else "doc")
     return bool(verdicts) and all(v == "msg" for v in verdicts)
+
+
+CONSULT_MARK_RE = re.compile(r"\b(consultat\w*|consultazion\w*)", re.I)
+
+
+def consultation_date_in_ref(source_ref, data_fonte):
+    """True se `data_fonte` compare in `source_ref` come data di CONSULTAZIONE («versione consultata il …»): la marca più
+    vicina che la precede, nella stessa proposizione, è «consultata/consultazione»."""
+    if not (isinstance(source_ref, str) and isinstance(data_fonte, str)):
+        return False
+    for form in date_forms(data_fonte):
+        for m in re.finditer(re.escape(form), source_ref):
+            clause = re.split(r"[;,()]", source_ref[:m.start()])[-1]
+            cons = [x.end() for x in CONSULT_MARK_RE.finditer(clause)]
+            doc = [x.end() for x in DOC_MARK_RE.finditer(clause) if not CONSULT_MARK_RE.match(x.group(0))]
+            if cons and (not doc or cons[-1] > doc[-1]):
+                return True
+    return False
 
 
 def is_placeholder(v):
@@ -553,6 +572,10 @@ def check_fonti_da_consultare(items, categories, errs):
             errs.append(f"{lab}: fonte senza testo incollato: stato PROPOSTA (o NON_APPLICABILE con nota), non {st}")
         if f.get("testo_incollato") is True and f.get("examined") is not True:
             errs.append(f"{lab}: testo incollato: la skill lo esamina (examined true, source_ref, data_fonte)")
+        if (f.get("examined") is True and consultation_date_in_ref(f.get("source_ref"), f.get("data_fonte"))
+                and not (isinstance(f.get("note"), str) and CONSULT_MARK_RE.search(f["note"]))):
+            errs.append(f"{lab}: data_fonte è la data di consultazione indicata in source_ref: la nota lo dice («data di "
+                        "consultazione»); si usa solo se il testo incollato non indica una propria data di versione")
         if st == "VERIFICATO" and f.get("riferimento_fonte") is None:
             errs.append(f"{lab}: VERIFICATO richiede riferimento_fonte (dove, nel testo esaminato, si legge ciò che si riporta)")
         if st != "VERIFICATO" and f.get("riferimento_fonte") is not None:

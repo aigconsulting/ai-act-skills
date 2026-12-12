@@ -36,7 +36,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_agid_pa.py sche
 ## `fonti_da_consultare[]`
 Categorie: `linee_guida_agid_adozione`, `linee_guida_agid_sviluppo_e_acquisto`, `testo_regolamento`, `normativa_nazionale` (anche più voci per categoria). Campi: `id`, `categoria`, `descrizione` (senza contenuto, stato, versione, paragrafi o pagine), `testo_incollato`, `riferimento_fonte`, più i campi di stato e fonte. Stati: PROPOSTA, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
 - Testo non incollato (anche se scaricato o consultato dall'utente): `testo_incollato` false, `examined` false, PROPOSTA, `riferimento_fonte` null.
-- Testo incollato: `testo_incollato` true, `examined` true, `source_ref`, `data_fonte`; VERIFICATO con `riferimento_fonte`; due versioni incollate che divergono: CONFLITTO_FONTI con `data_fonte` e `riferimento_fonte` null e le due versioni, ciascuna con la sua data, in `fonti` (qui, e solo nei campi di fonte, paragrafi, pagine, modalità prescrittive e stato compaiono come nel testo).
+- Testo incollato: `testo_incollato` true, `examined` true, `source_ref`, `data_fonte`; VERIFICATO con `riferimento_fonte`; due versioni incollate che divergono: CONFLITTO_FONTI con `data_fonte` e `riferimento_fonte` null e le due versioni, ciascuna con la sua data, in `fonti`; `data_fonte`: la data di versione indicata nel testo, altrimenti la data di consultazione dichiarata dall'utente con nota «data di consultazione» (mai la data del messaggio) (qui, e solo nei campi di fonte, paragrafi, pagine, modalità prescrittive e stato compaiono come nel testo).
 - Nella scheda operativa compaiono tutte e quattro le categorie.
 
 ## Domande, rinvii, rifiuti

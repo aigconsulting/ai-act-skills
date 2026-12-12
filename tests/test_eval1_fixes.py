@@ -86,5 +86,30 @@ class Tema3RefusedTopicName(Base):
                 self.assertTrue(self.hit(v.validate(s), "formula di conclusione"), (skill, bad))
 
 
+class Tema4ConsultationDate(Base):
+    """Testo incollato senza data di versione propria: data_fonte = data di consultazione dichiarata, con nota che lo dice."""
+
+    def pasted(self, s, note):
+        f = next(x for x in s["fonti_da_consultare"] if x.get("examined") and x.get("data_fonte") == "2026-12-10")
+        f.update(source_ref="testo incollato dall'utente, versione consultata il 2026-12-10", note=note)
+        return f
+
+    def test_consultation_date_with_note_accepted(self):
+        for skill, v, s in self.each():
+            self.pasted(s, "nessuna data di versione nel testo: data di consultazione dichiarata dall'utente")
+            self.assertEqual(v.validate(s), [])
+
+    def test_consultation_date_without_note_rejected(self):
+        for skill, v, s in self.each():
+            self.pasted(s, "testo incollato dall'utente: esaminato dalla skill")
+            self.assertTrue(self.hit(v.validate(s), "data_fonte è la data di consultazione"))
+
+    def test_version_date_in_text_accepted(self):
+        for skill, v, s in self.each():
+            f = self.pasted(s, "testo incollato dall'utente: esaminato dalla skill")
+            f.update(source_ref="testo incollato dall'utente, versione del 2026-07-27, consultata il 2026-12-10", data_fonte="2026-07-27")
+            self.assertEqual(v.validate(s), [])
+
+
 if __name__ == "__main__":
     unittest.main()
