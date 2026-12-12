@@ -1,6 +1,6 @@
 # Casi di prova
 
-**Stato:** non ancora eseguiti con un agente isolato. I casi descrivono il comportamento atteso; il validatore controlla solo la forma della scheda risultante, non che l'agente abbia scelto bene autorità, fonti o stati.
+**Stato:** eseguiti con un agente isolato il 2026-12-12 (prima prova cieca): esiti, scostamenti e decisioni in [`eval-results.md`](eval-results.md). Dopo la prova alcuni messaggi e alcune colonne «Atteso» sono stati corretti (vedi le decisioni). I casi descrivono il comportamento atteso; il validatore controlla solo la forma della scheda risultante, non che l'agente abbia scelto bene autorità, fonti o stati.
 
 Convenzioni: un dato dichiarato dall'utente nel messaggio è `DICHIARATO` con messaggio e data in `reference`; «fonte esaminata» significa letta e datata (`examined` true, `consulted_on` valorizzata).
 

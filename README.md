@@ -2,7 +2,7 @@
 
 Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina UE e italiana: 15 skill di analisi autonome e un orchestratore di instradamento.
 
-**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Tutte le 15 skill di analisi autonome sono al modello pilota (`ai-act-enforcement` e i lotti 1, 2 e 3): ciascuna produce una scheda di lavoro JSON con modello, esempio con valori inventati, 10 casi di prova e un validatore verificato in CI. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo.
+**Stato:** prima versione operativa documentale, non validazione giuridica né certificazione di conformità. Tutte le 15 skill di analisi autonome sono al modello pilota (`ai-act-enforcement` e i lotti 1, 2 e 3): ciascuna produce una scheda di lavoro JSON con modello, esempio con valori inventati, 10 casi di prova e un validatore verificato in CI. Ogni skill di analisi può essere invocata indipendentemente; l'orchestratore è facoltativo. I casi di prova delle 15 skill di analisi sono stati eseguiti una volta con un agente isolato (prima prova cieca, 2026-12-12): esiti e decisioni in `references/eval-results.md` di ciascuna skill.
 
 ## Skill disponibili
 
