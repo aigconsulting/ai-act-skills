@@ -8,10 +8,10 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 
 | Skill | Competenza |
 | --- | --- |
-| [`ai-act-scope`](ai-act-scope/SKILL.md) | Ambito di applicazione |
-| [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md) | Ruoli e responsabilità degli operatori |
-| [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md) | Pratiche vietate |
-| [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio |
+| [`ai-act-scope`](ai-act-scope/SKILL.md) | Ambito di applicazione: scheda dei fatti dichiarati o letti (soggetto, sistema, mercato, temi) e delle fonti da consultare, senza concludere se il sistema rientri, se sia un sistema di IA o se valga un'esclusione |
+| [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md) | Ruoli degli operatori: scheda degli attori con ruolo solo dichiarato o letto, fatti dichiarati, modifiche e fonti da consultare, senza qualificare ruoli; ruolo e fatti divergenti restano da confermare |
+| [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md) | Pratiche vietate: registro delle funzionalità dichiarate con le fonti da consultare, senza giudicare se una pratica sia vietata né applicare eccezioni |
+| [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio: fatti pertinenti e classificazione solo dichiarata o letta per categoria, con le fonti da consultare, senza decidere classi, allegati o eccezioni |
 | [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md) | Requisiti dei sistemi ad alto rischio |
 | [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità |
 | [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli GPAI e rischio sistemico |
@@ -71,6 +71,18 @@ python3 scripts/validate_enforcement_sheet.py ai-act-enforcement/references/exam
 ```
 
 Il validatore (solo libreria standard) controlla il vocabolario di stati, che `VERIFICATO` poggi su fonti esaminate e datate (mai su una dichiarazione in chat), che `DICHIARATO` abbia messaggio e data, i segnaposto (rifiutati: si usa `null`), il ruolo mai dedotto, il documento della richiesta citato ma non fornito, l'assenza di importi, percentuali, articoli e termini nel testo libero, l'assenza di frasi di accertamento, e che l'esito (`COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI`, `BLOCCATO_DA_FONTI`) sia quello che le regole determinano. Limiti: non verifica che le fonti dicano ciò che la scheda riporta, che le autorità indicate siano le competenti, né il merito giuridico; i controlli su importi, norme, termini e frasi di conclusione sono euristici. I 10 [casi di prova](ai-act-enforcement/references/test-cases.md) non sono ancora stati eseguiti con un agente isolato.
+
+## Ambito, ruoli, rischio e divieti (pilota, lotto 1)
+
+Quattro skill producono schede di lavoro in JSON con lo stesso impianto: dati essenziali e che cosa basta per dichiararli, stati del vocabolario skills-core, documenti citati o forniti (un documento citato e non fornito non è mai `VERIFICATO`), fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`, quindi niente `COMPLETO`), al massimo 3 domande con priorità ai dati essenziali, rinvii solo testuali e rifiuti scritti. Non concludono sul merito: nessuna conclusione sull'ambito o sulla definizione di sistema di IA, nessun ruolo qualificato, nessuna classe di rischio decisa, nessun giudizio su pratiche vietate o eccezioni, nessun articolo o termine a memoria fuori dai campi di fonte, nessuna data di applicazione calcolata, nessun dato personale, nessun punteggio. Le regole comuni sono in `scripts/validator_common.py`, copia autonoma adattata da un altro catalogo (nessun import fra repo).
+
+Limiti: i validatori (solo libreria standard) controllano forma, stati, coerenza fra stato ed evidenza ed esito; non verificano che le fonti dicano quanto riportato né il merito giuridico; i controlli sulle formule di conclusione, su norme, termini e dati personali sono euristici. I casi di prova di ciascuna skill non sono ancora stati eseguiti con un agente isolato.
+
+Validazione degli esempi, dalla radice del repo:
+- [`ai-act-scope`](ai-act-scope/SKILL.md): `python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json` ([casi di prova](ai-act-scope/references/test-cases.md))
+- [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md): `python3 scripts/validate_operator_roles.py ai-act-operator-roles/references/example-operator-roles.json` ([casi di prova](ai-act-operator-roles/references/test-cases.md))
+- [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md): `python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json` ([casi di prova](ai-act-risk-classifier/references/test-cases.md))
+- [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md): `python3 scripts/validate_prohibited_practices.py ai-act-prohibited-practices/references/example-prohibited-practices.json` ([casi di prova](ai-act-prohibited-practices/references/test-cases.md))
 
 ## Progetto e limiti
 

@@ -17,6 +17,14 @@ jobs:
         run: python3 scripts/validate_routing_plan.py ai-act-orchestrator/references/example-plan.json
       - name: Validazione della scheda di esempio di ai-act-enforcement
         run: python3 scripts/validate_enforcement_sheet.py ai-act-enforcement/references/example-sheet.json
+      - name: Validazione della scheda di esempio di ai-act-scope
+        run: python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json
+      - name: Validazione della scheda di esempio di ai-act-operator-roles
+        run: python3 scripts/validate_operator_roles.py ai-act-operator-roles/references/example-operator-roles.json
+      - name: Validazione della scheda di esempio di ai-act-risk-classifier
+        run: python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json
+      - name: Validazione della scheda di esempio di ai-act-prohibited-practices
+        run: python3 scripts/validate_prohibited_practices.py ai-act-prohibited-practices/references/example-prohibited-practices.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:

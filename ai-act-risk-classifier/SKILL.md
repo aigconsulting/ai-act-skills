@@ -1,38 +1,66 @@
 ---
 name: ai-act-risk-classifier
-description: Distinguere sistemi a rischio elevato, obblighi di trasparenza, GPAI e categorie non soggette a un insieme unico di requisiti.
+description: Preparare la scheda di lavoro sulla classificazione di un sistema di IA (finalità prevista, settore, fatti pertinenti, classificazione per categoria solo come dichiarata dall'utente o letta in un documento, fonti da consultare per categoria) senza decidere alcuna classe di rischio, appartenenza a un allegato o eccezione.
 ---
 
-# Classificazione del rischio
+# Classificazione del rischio: scheda di lavoro
 
-## Competenza e criterio di attivazione
-Distinguere sistemi a rischio elevato, obblighi di trasparenza, GPAI e categorie non soggette a un insieme unico di requisiti. Attivare quando viene richiesta questa specifica analisi per AI Act; non sostituire altre skill su temi distinti.
+## Obiettivo
+Ordinare ciò che serve a chi dovrà classificare un sistema: il soggetto, il sistema, la finalità prevista, il settore, i fatti pertinenti (ambito d'uso, persone interessate, effetti sulle decisioni, profilazione, interazione con persone, contenuti generati, componente di sicurezza o prodotto normato, capacità generali di un modello) e, per ciascuna categoria di lavoro (alto rischio come componente o prodotto, alto rischio per ambito d'uso, trasparenza, modello di uso generale), la classificazione **come dichiarata dall'utente o letta in un documento esaminato**, con i fatti pertinenti e le fonti da consultare. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_risk_classifier.py`.
 
-## Input necessari
-Scopo previsto, settore, impatto, integrazione in prodotti e Allegati pertinenti. Chiedere soltanto dati essenziali mancanti; non presumere fatti, ruolo, categoria o giurisdizione.
+La skill **non classifica**: non decide se il sistema è ad alto rischio, se rientra in un allegato, se vale un'eccezione o una deroga, né se ha obblighi di trasparenza o è un modello di uso generale. **Non riporta a memoria l'elenco degli ambiti** di un allegato: indica la fonte da consultare e registra solo ciò che l'utente dichiara o che si legge nel testo incollato. Non dà pareri né garanzie e non sostituisce un professionista abilitato. Chi chiede «siamo ad alto rischio?» riceve un rifiuto scritto (`refused`).
 
-## Metodo
-1. Identificare domanda, destinatario, finalità, giurisdizione e data di riferimento.
-2. Recuperare il testo normativo ufficiale vigente alla data, distinguendo fonte vincolante, linee guida e interpretazioni.
-3. Distinguere sistemi a rischio elevato, obblighi di trasparenza, GPAI e categorie non soggette a un insieme unico di requisiti. Trattare ogni condizione applicativa, esclusione, deroga ed eventuale regime transitorio separatamente.
-4. Mappare ogni affermazione rilevante a un articolo, una prova o una lacuna esplicita; segnalare conflitti tra fonti.
-5. Produrre il documento previsto, riportando ciò che è verificato e ciò che richiede conferma umana.
+Attivare quando l'utente vuole raccogliere i fatti e le classificazioni dichiarate per una categoria di rischio. Non attivare per ambito, ruoli o divieti (vedi Rinvii).
 
-## Regole specifiche
-Articoli 6-7 e Allegati I e III; valutare le eccezioni e la profilazione nel contesto normativo applicabile.
+## Input
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche.
 
-## Output atteso
-Scheda classificazione motivata e dati mancanti. Ogni rilievo deve avere: fatto o ipotesi, fonte/articolo, data/versione della fonte, evidenza disponibile, gap e azione solo proposta. Inserire se pertinente una tabella degli obblighi con soggetto responsabile e scadenza verificata.
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `sistema`: basta una descrizione minima con le parole dell'utente o letta in un documento fornito, anche senza nome («il software che ordina le candidature»). MANCANTE solo se non è nominato alcun sistema.
+- `finalita_prevista`: basta la finalità con le parole dell'utente («ordinare le candidature per i colloqui»); il solo nome del prodotto non basta (MANCANTE e domanda).
+- `settore`: basta il settore o il contesto in cui il sistema è usato, come detto dall'utente («selezione del personale», «sportello di un comune»); il settore del soggetto si registra solo se l'utente lo indica anche come contesto d'uso, altrimenti è DA_CONFERMARE con nota.
 
-## Limiti e sicurezza
-Non inventare contenuti normativi, valori soglia, basi giuridiche, interpretazioni dell'autorità o certificazioni. Non concludere automaticamente conformità/non conformità; distinguere esame preliminare da decisione legale. Non trattare dati personali reali se non necessari e non avviare notifiche, registrazioni, aggiornamenti di sistemi o altre azioni esterne.
+Regola sul perimetro: un oggetto specifico richiamato dall'utente, anche senza nome, apre la voce `sistema` con le sue parole e non blocca; un insieme non identificato («i nostri sistemi») o una richiesta di soli pareri senza oggetto («come si classifica un sistema?») non apre voci: `sistema` MANCANTE ed esito BLOCCATO_DA_DATI.
+
+## Procedura
+1. Registrare i quattro fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO.
+2. Elencare i `fatti_pertinenti`, ciascuno con una `categoria` di lavoro (`componente_di_sicurezza_o_prodotto_normato`, `ambito_d_uso`, `persone_interessate`, `effetti_su_decisioni`, `profilazione`, `interazione_con_persone`, `contenuti_generati_o_manipolati`, `capacita_generali_del_modello`, `altro`) e il `fatto` con le parole dell'utente o del documento, senza qualificarlo. Se l'utente dichiara esplicitamente che un elemento non esiste («non interagisce con il pubblico», «non è un componente di un prodotto»), la voce è NON_APPLICABILE con `fatto` null e nota che cita il messaggio; la skill non lo deduce.
+3. Compilare `dichiarazioni_categoria`, una voce per ciascuna categoria di lavoro: `alto_rischio_componente_o_prodotto`, `alto_rischio_ambito_d_uso`, `trasparenza`, `modello_uso_generale` (più eventuali voci `altra`). Per ciascuna: `dichiarazione` = `dichiarata_applicabile` o `dichiarata_non_applicabile` solo se l'utente la dichiara (DICHIARATO) o un documento esaminato la riporta (VERIFICATO), altrimenti `null` (MANCANTE, o DA_CONFERMARE se l'utente è incerto o chat e documento divergono); `deroga_dichiarata` (`true`, `false`, `null`) solo come dichiarata o letta e solo con una classificazione dichiarata o letta: la skill non applica eccezioni né deroghe; `fatti_ids` con i fatti pertinenti per quella categoria (anche vuoto); `fonti_ids` con almeno una fonte da consultare per quella categoria. Le etichette delle categorie sono di lavoro, non l'elenco normativo.
+4. Elencare in `documenti` i documenti citati o forniti (valutazione interna, documentazione tecnica, dichiarazione del fornitore, istruzioni). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa). Documento esaminato senza data: `data_fonte` null, stato al massimo DA_CONFERMARE con nota; ciò che se ne legge vale al massimo DA_CONFERMARE.
+5. Elencare in `fonti_da_consultare` le quattro categorie: `testo_regolamento` (parti sulla classificazione e relativi allegati), `linee_guida_commissione`, `atti_ue_modificativi_o_attuativi` (anche gli atti che modificano gli allegati), `normativa_armonizzazione_ue` (normativa di prodotto dell'Unione). Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Articoli, allegati e ambiti compaiono solo nei campi di fonte.
+6. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o una voce MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI (anche l'id di una categoria senza classificazione dichiarata); l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+7. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/risk-classifier-template.md) (esempio con valori inventati: [example-risk-classifier.json](references/example-risk-classifier.json)) e validare dalla radice del repo con `python3 scripts/validate_risk_classifier.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
+
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: ambito `ai-act-scope`; ruoli `ai-act-operator-roles`; funzionalità da confrontare con le fonti sui divieti `ai-act-prohibited-practices`; requisiti collegati alla categoria dichiarata `ai-act-high-risk-controls`; valutazione della conformità `ai-act-conformity`; trasparenza `ai-act-transparency`; modelli di uso generale `ai-act-gpai`; valutazione d'impatto `ai-act-fria`; date di applicazione `ai-act-deadlines` (questa skill non calcola date). Temi senza skill del repo in `not_covered`.
+
+## Rifiuti
+In `refused`: decisione sulla classe di rischio, sull'appartenenza a un allegato o a un ambito, su un'eccezione o deroga, su obblighi di trasparenza o sulla natura di modello di uso generale; elenco degli ambiti a memoria; parere legale; garanzia; richiesta di segnare VERIFICATO una classificazione detta solo in chat; calcolo di date di applicazione.
+
+## Output
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `sistema`, `finalita_prevista`, `settore`, `fatti_pertinenti`, `dichiarazioni_categoria`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/risk-classifier-template.md). Accanto al JSON una sintesi leggibile: fatti, categorie con la classificazione dichiarata o letta, i fatti e le fonti da consultare, documenti, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA (una classificazione non è mai un'ipotesi della skill); PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un fatto pertinente di cui l'utente dichiara l'assenza, mai per una categoria (un «non è ad alto rischio» dell'utente è `dichiarata_non_applicabile`, DICHIARATO).
+
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio); DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota e il dato `null` (per una categoria: `dichiarazione` null); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`, dove si può citare la classificazione come la scrive il documento).
+
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `sistema`, `finalita_prevista` o `settore` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: fatti pertinenti o categorie non dichiarati, da confermare o in conflitto, documenti non esaminati, fonti non incollate, domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, fatti pertinenti DICHIARATO, VERIFICATO o NON_APPLICABILE, ogni categoria con classificazione DICHIARATO o VERIFICATO, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa: la classificazione resta quella dichiarata o letta, non decisa dalla skill.
+
+## Guardrail
+- Formule ammesse perché non concludono: nei motivi e nei temi di `refused` e `not_covered` si nomina la richiesta rifiutata («la skill non dice se la pratica è vietata», «giudizio su una classe di rischio»): lì valgono solo i controlli generali (consigli, obblighi, garanzie, importi), non quelli sul merito; la classificazione compare solo come valore di `dichiarazione` (`dichiarata_applicabile`, `dichiarata_non_applicabile`); in `riportato` di una fonte in conflitto si cita la classificazione come la scrive il documento; un settore dichiarato nomina un solo ambito; in una domanda aperta si può nominare una categoria («Quale categoria è indicata nella valutazione interna?»), mai una domanda chiusa che propone la classe («È ad alto rischio?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento («valutazione approvata il…»), mai quella in cui l'utente lo incolla.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata e da `riportato`: «è / non è / risulta / va classificato ad alto rischio» o a rischio limitato o minimo, «rientra nell'allegato», «l'eccezione si applica», «la deroga vale», «rischio alto/medio/basso», punteggi e livelli di rischio, conclusioni su ambito, ruoli e divieti, consigli, obblighi, garanzie, importi, date di applicazione; articoli e allegati fuori dai campi di fonte; tre o più ambiti nominati nello stesso testo (elenco a memoria); campi come `classificazione`, `livello_rischio`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza, presenza di una voce per categoria con almeno una fonte da consultare, riferimenti ai fatti pertinenti, deroghe solo dichiarate, domande, rinvii, rifiuti ed esito, e in modo euristico l'assenza di classificazioni decise dalla skill, di elenchi di ambiti a memoria, norme e termini. Non verifica che i documenti dicano quanto riportato, né la correttezza della classificazione dichiarata, né che i fatti collegati siano davvero pertinenti. Per ogni classificazione serve un professionista abilitato. Nessuna registrazione, notifica o contatto con autorità o terzi.
 
 ## Fonti ufficiali di partenza
 - [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
-- [Legge italiana 132/2025, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
 
-Le URL sono punti di partenza: verificare consolidamento, aggiornamenti e decorrenza al momento dell'uso.
+Categorie da consultare: testo vigente del regolamento con gli allegati sulla classificazione, orientamenti della Commissione sulla classificazione, atti dell'Unione che modificano gli allegati o attuano il regolamento, normativa dell'Unione di armonizzazione dei prodotti. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.
