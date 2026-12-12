@@ -96,6 +96,9 @@ CONDITIONAL_HINT = re.compile(
     r"eventuale|eventuali|oppure|ovvero|quale|quali|dubbio|da\s+confermare)\b|\?",
     re.IGNORECASE,
 )
+# Dichiarazione di un terzo riferita dall'utente: DICHIARATO con nota sulla provenienza, mai VERIFICATO.
+THIRD_PARTY_RE = re.compile(r"\b(?:ci|mi|gli|le|vi)\s+(?:ha|hanno)\s+(?:detto|riferito|assicurato|confermato)\b|\bce\s+l'\s*ha(?:nno)?\s+dett\w+|\ba\s+voce\b|"
+                            r"\b(?:al|per)\s+telefono\b|\btelefonat\w+|\boralmente\b|\briferit\w+\s+dall?'?\s*utente\b", re.IGNORECASE)
 ID_RE = {"source": re.compile(r"^F\d{1,3}$"), "question": re.compile(r"^Q\d{1,3}$")}
 DATE_IN_TEXT = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -282,6 +285,8 @@ def check_item(item, where, by_id, errs, extra_keys=(), normative=False, value_e
             errs.append(f"{where}: VERIFICATO con fonte non esaminata o senza data di consultazione")
         elif normative and all(s.get("kind") == "documento_del_soggetto" for s in srcs):
             errs.append(f"{where}: VERIFICATO su un elemento normativo richiede una fonte ufficiale, non solo un documento del soggetto")
+    if status == "VERIFICATO" and any(isinstance(t, str) and THIRD_PARTY_RE.search(t) for t in (ref, note)):
+        errs.append(f"{where}: dichiarazione di un terzo riferita dall'utente («ci ha detto», «a voce», «al telefono»): DICHIARATO con nota sulla provenienza, mai VERIFICATO")
     if status == "DICHIARATO" and not (isinstance(ref, str) and DATE_IN_TEXT.search(ref)):
         errs.append(f"{where}: DICHIARATO richiede reference con messaggio e data (AAAA-MM-GG)")
     if status == "DECISIONE_APPROVATA" and not (isinstance(ref, str) and DATE_IN_TEXT.search(ref)):

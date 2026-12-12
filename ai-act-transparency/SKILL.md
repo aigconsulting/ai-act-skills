@@ -13,7 +13,7 @@ La skill **non decide** quali obblighi di trasparenza si applicano, a chi spetta
 Attivare quando l'utente vuole elencare interazioni e contenuti di un sistema e ciò che i suoi testi dicono alle persone. Non attivare per la classificazione o per le pratiche vietate (vedi Rinvii).
 
 ## Input
-Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: le persone esposte si descrivono per categoria («clienti», «cittadini che scrivono allo sportello»); un testo riportato non contiene nomi, indirizzi email o numeri di telefono di persone.
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Anche ciò che l'utente riferisce di un terzo («il fornitore ci ha detto», «l'installatore dice», «al telefono mi hanno detto») è DICHIARATO, con nota che indica la provenienza dal terzo e il messaggio («riferito dall'utente: il fornitore ha detto…»), mai VERIFICATO finché il documento del terzo non è incollato ed esaminato; DA_CONFERMARE solo se l'utente stesso si dice incerto. Nessun dato personale di persone fisiche: le persone esposte si descrivono per categoria («clienti», «cittadini che scrivono allo sportello»); un testo riportato non contiene nomi, indirizzi email o numeri di telefono di persone.
 
 Dati essenziali e che cosa basta per dichiararli:
 - `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.

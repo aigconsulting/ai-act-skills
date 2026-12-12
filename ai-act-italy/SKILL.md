@@ -13,7 +13,7 @@ La skill **non riporta a memoria** che cosa prevedano la legge nazionale, i decr
 Attivare quando l'utente chiede le specificità italiane per un settore o un'attività. Non attivare per vigilanza e autorità (vedi Rinvii).
 
 ## Input
-Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche.
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Anche ciò che l'utente riferisce di un terzo («il fornitore ci ha detto», «l'installatore dice», «al telefono mi hanno detto») è DICHIARATO, con nota che indica la provenienza dal terzo e il messaggio («riferito dall'utente: il fornitore ha detto…»), mai VERIFICATO finché il documento del terzo non è incollato ed esaminato; DA_CONFERMARE solo se l'utente stesso si dice incerto. Nessun dato personale di persone fisiche.
 
 Dati essenziali e che cosa basta per dichiararli:
 - `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.

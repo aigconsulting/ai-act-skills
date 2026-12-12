@@ -111,5 +111,24 @@ class Tema4ConsultationDate(Base):
             self.assertEqual(v.validate(s), [])
 
 
+class Tema5ThirdPartyStatements(Base):
+    """Ciò che l'utente riferisce di un terzo è DICHIARATO con nota sulla provenienza, mai VERIFICATO."""
+
+    def test_declared_with_provenance_accepted(self):
+        for skill, v, s in self.each():
+            f = s[obj(skill)]
+            f.update(status="DICHIARATO", examined=False, source_ref=None, data_fonte=None, fonti=[],
+                     note="riferito dall'utente: il fornitore ci ha detto al telefono come funziona (messaggio del 2026-12-12)")
+            if f["value"] is None:
+                f["value"] = "oggetto descritto dall'utente"
+            self.assertEqual(v.validate(s), [])
+
+    def test_verified_from_third_party_rejected(self):
+        for skill, v, s in self.each():
+            d = next(x for x in s["documenti"] if x.get("status") == "VERIFICATO")
+            d["note"] = "il fornitore ci ha detto a voce che il documento è aggiornato"
+            self.assertTrue(self.hit(v.validate(s), "dichiarazione di un terzo"))
+
+
 if __name__ == "__main__":
     unittest.main()

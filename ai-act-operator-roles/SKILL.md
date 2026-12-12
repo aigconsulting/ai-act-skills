@@ -13,7 +13,7 @@ La skill **non qualifica** alcun ruolo: il ruolo è solo **dichiarato** dall'ute
 Attivare quando l'utente vuole mettere in ordine chi fa che cosa nella catena di fornitura di un sistema. Non attivare per ambito, classificazione o divieti (vedi Rinvii).
 
 ## Input
-Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Attori come organizzazioni o funzioni, mai persone fisiche; nessun dato personale.
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Anche ciò che l'utente riferisce di un terzo («il fornitore ci ha detto», «l'installatore dice», «al telefono mi hanno detto») è DICHIARATO, con nota che indica la provenienza dal terzo e il messaggio («riferito dall'utente: il fornitore ha detto…»), mai VERIFICATO finché il documento del terzo non è incollato ed esaminato; DA_CONFERMARE solo se l'utente stesso si dice incerto. Attori come organizzazioni o funzioni, mai persone fisiche; nessun dato personale.
 
 Dati essenziali e che cosa basta per dichiararli:
 - `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla («siamo», «usiamo», «il nostro fornitore») basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire per quale si prepara la scheda: DA_CONFERMARE e domanda.

@@ -425,6 +425,14 @@ class Eval1(Rule):
         p = complete(); p["subject_role"]["note"] = "«il soggetto è in regola»"
         self.assertRejected(p, "conclusione di merito")
 
+    def test_tema5_third_party_declared_never_verified(self):
+        p = complete(); p["authorities"][0]["note"] = "il fornitore ci ha detto al telefono che è questa l'autorità"
+        self.assertRejected(p, "dichiarazione di un terzo")
+        p = complete(); p["authorities"][0] = {"category": "vigilanza_mercato", "value": "Autorità indicata dal fornitore",
+                                               "status": "DICHIARATO", "source_ids": [], "reference": DECL,
+                                               "note": "riferito dall'utente: il fornitore ci ha detto al telefono quale autorità vigila"}
+        self.assertValid(p)
+
 
 class CatalogLinks(unittest.TestCase):
     def test_skill_has_json_keys_and_rules(self):

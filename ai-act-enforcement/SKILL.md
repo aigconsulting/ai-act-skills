@@ -26,7 +26,7 @@ Quattro dati minimi, ciascuno con uno stato:
 3. **Settore** in cui il sistema è usato.
 4. **Evento che apre il caso**: `richiesta_autorita`, `segnalazione` oppure `nessuno` (scheda preventiva). Con una richiesta dell'autorità servono il documento della richiesta (fornito o solo citato) e, se noto, il termine di risposta riportato dalla richiesta.
 
-Se manca uno di questi dati, fermarsi con `BLOCCATO_DA_DATI` e fare al massimo 3 domande, una per dato mancante. Non presumere nulla: «siamo a Roma» non dice il ruolo; «siamo un ospedale» non dice la giurisdizione dell'autorità oltre quanto dichiarato.
+Se manca uno di questi dati, fermarsi con `BLOCCATO_DA_DATI` e fare al massimo 3 domande, una per dato mancante. Ciò che l'utente riferisce di un terzo («il fornitore ci ha detto», «l'autorità ci ha detto al telefono») è `DICHIARATO`, con nota che indica la provenienza dal terzo e `reference` con messaggio e data, mai `VERIFICATO` senza una fonte esaminata; `DA_CONFERMARE` solo se l'utente stesso è incerto. Non presumere nulla: «siamo a Roma» non dice il ruolo; «siamo un ospedale» non dice la giurisdizione dell'autorità oltre quanto dichiarato.
 
 ## Metodo
 1. Registrare i quattro dati minimi con il loro stato: una dichiarazione dell'utente in chat è `DICHIARATO` con messaggio e data in `reference`, mai `VERIFICATO`. Un dato non fornito è `null` con stato `MANCANTE`, mai un segnaposto né un valore inventato.

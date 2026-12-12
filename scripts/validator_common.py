@@ -20,7 +20,8 @@ Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLIT
 stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita all'utente, nella nota di un dato DICHIARATO
 esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali); nei motivi e nei temi di refused e not_covered il nome del tema
 rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un testo incollato senza data di versione
-propria = data di consultazione dichiarata dall'utente, con nota che lo dice.
+propria = data di consultazione dichiarata dall'utente, con nota che lo dice; dichiarazione di un terzo riferita
+dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza).
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -226,6 +227,9 @@ def message_date_as_source(source_ref, data_fonte):
     return bool(verdicts) and all(v == "msg" for v in verdicts)
 
 
+# Dichiarazione di un terzo riferita dall'utente (non un documento esaminato): DICHIARATO con nota sulla provenienza.
+THIRD_PARTY_RE = re.compile(r"\b(?:ci|mi|gli|le|vi)\s+(?:ha|hanno)\s+(?:detto|riferito|assicurato|confermato)\b|\bce\s+l'\s*ha(?:nno)?\s+dett\w+|\ba\s+voce\b|"
+                            r"\b(?:al|per)\s+telefono\b|\btelefonat\w+|\boralmente\b|\briferit\w+\s+dall?'?\s*utente\b", re.I)
 CONSULT_MARK_RE = re.compile(r"\b(consultat\w*|consultazion\w*)", re.I)
 
 
@@ -491,6 +495,9 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
     if st == "VERIFICATO" and not ex:
         errs.append(f"{label}: VERIFICATO richiede una fonte esaminata (examined true, source_ref, data_fonte); "
                     "una dichiarazione in chat non è mai VERIFICATO")
+    if st == "VERIFICATO" and any(isinstance(o.get(k), str) and THIRD_PARTY_RE.search(o[k]) for k in ("note", "source_ref")):
+        errs.append(f"{label}: dichiarazione di un terzo riferita dall'utente («ci ha detto», «a voce», «al telefono»): DICHIARATO con "
+                    "nota sulla provenienza, mai VERIFICATO (serve il documento del terzo, incollato ed esaminato)")
     if st == "VERIFICATO":
         check_not_index_only([("note", o.get("note")), ("source_ref", o.get("source_ref"))], label, errs)
         if message_date_as_source(o.get("source_ref"), df):
