@@ -65,7 +65,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('funzionalita',))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)

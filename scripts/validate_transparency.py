@@ -118,12 +118,13 @@ def validate(doc, skills=None):
     if st["ruolo_dichiarato"] not in vc.KNOWN:
         vc.require_rinvio(doc, "ai-act-operator-roles", "ruolo non dichiarato né letto", errs)
 
+    closed_voci = {k for k, sts in covered.items() if "VERIFICATO" in sts}  # voci con un riscontro testuale letto
     targets = dict(st)
     for coll in ("voci", "riscontri", "documenti", "fonti_da_consultare"):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('voci',), closed=closed_voci)
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)

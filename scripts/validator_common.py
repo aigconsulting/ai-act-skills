@@ -22,7 +22,8 @@ esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini
 rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un testo incollato senza data di versione
 propria = data di consultazione dichiarata dall'utente, con nota che lo dice; dichiarazione di un terzo riferita
 dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza); scheda bloccata con le fonti per categoria
-(PROPOSTA) e registri senza voci aperte dalla skill (check_blocked_sheet).
+(PROPOSTA) e registri senza voci aperte dalla skill (check_blocked_sheet); domande anche su una sezione o un
+registro vuoto (`sections`) e, chiedendone il documento, su una voce DICHIARATO senza riscontro testuale.
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -756,14 +757,27 @@ def requestable_ids(doc):
     return out
 
 
-def check_questions(qs, targets, essentials, errs, doc=None):
-    """targets: {nome del fatto o id della voce: stato}; essentials: dati essenziali.
+# Domanda che chiede il testo di un documento (per una voce DICHIARATO senza riscontro testuale).
+DOC_REQUEST_RE = re.compile(r"\b(incoll\w+|testo|copia|estratto|allegar\w*|documento|documentazione)\b", re.I)
+SECTION = "SEZIONE_VUOTA"  # pseudo-stato interno: sezione o registro vuoto su cui si chiede il dato
+DECLARED_NO_TEXT = "DICHIARATO_SENZA_RISCONTRO"  # pseudo-stato interno: voce DICHIARATO di cui si chiede il documento
+
+
+def check_questions(qs, targets, essentials, errs, doc=None, sections=(), closed=()):
+    """targets: {nome del fatto o id della voce: stato}; essentials: dati essenziali IN ORDINE DI PRIORITÀ.
     Una domanda per dato aperto (un solo punto interrogativo); `resolves` un dato MANCANTE, DA_CONFERMARE, NON_VERIFICABILE
     o CONFLITTO_FONTI, oppure l'id di un documento citato e non fornito o di una fonte PROPOSTA (richiesta di incollarli);
-    mai una voce nota; al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti."""
+    oppure il nome di una sezione o di un registro VUOTO fra `sections` («quali categorie di persone?»); oppure l'id di una
+    voce DICHIARATO priva di riscontro testuale (non in `closed`) se la domanda ne chiede il documento o il testo;
+    mai una voce nota né un id inesistente; al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli
+    essenziali aperti."""
     targets = dict(targets)
     for rid in requestable_ids(doc):
         targets[rid] = REQUEST
+    for name in sections:
+        if isinstance(doc, dict) and doc.get(name) == [] and name not in targets:
+            targets[name] = SECTION
+    facts = set(doc) if isinstance(doc, dict) else set()
     if not isinstance(qs, list):
         errs.append("questions: atteso elenco")
         return
@@ -786,13 +800,16 @@ def check_questions(qs, targets, essentials, errs, doc=None):
             essential_at.append(i)
         else:
             non_essential_at.append(i)
+        doc_request = (res in targets and targets[res] == "DICHIARATO" and res not in facts and res not in closed
+                       and isinstance(q.get("text"), str) and DOC_REQUEST_RE.search(q["text"]) is not None)
         if res not in targets:
-            askable = sorted(k for k, v in targets.items() if (v in ASKABLE or v == REQUEST) and isinstance(k, str))
-            errs.append(f"{lab}: resolves deve essere il nome di un fatto o l'id di una voce della scheda: '{res}' non lo è "
-                        f"(dati aperti ammessi: {', '.join(askable) or 'nessuno'})")
-        elif targets[res] != REQUEST and targets[res] not in ASKABLE:
+            askable = sorted(k for k, v in targets.items() if (v in ASKABLE or v in (REQUEST, SECTION)) and isinstance(k, str))
+            errs.append(f"{lab}: resolves deve essere il nome di un fatto, di una sezione vuota o l'id di una voce della scheda: "
+                        f"'{res}' non lo è (dati aperti ammessi: {', '.join(askable) or 'nessuno'})")
+        elif targets[res] not in (REQUEST, SECTION) and targets[res] not in ASKABLE and not doc_request:
             errs.append(f"{lab}: resolves '{res}' ha stato {targets[res]}: la domanda riguarda un dato MANCANTE, DA_CONFERMARE, "
-                        "NON_VERIFICABILE o CONFLITTO_FONTI, un documento citato e non fornito o una fonte PROPOSTA")
+                        "NON_VERIFICABILE o CONFLITTO_FONTI, un documento citato e non fornito, una fonte PROPOSTA, una sezione "
+                        "vuota o (chiedendone il documento) una voce DICHIARATO senza riscontro testuale")
         elif res in resolved:
             errs.append(f"{lab}: una domanda per voce: '{res}' è già oggetto di un'altra domanda")
         resolved.add(res)

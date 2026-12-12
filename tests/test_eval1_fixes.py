@@ -163,5 +163,77 @@ class Tema6BlockedSheet(Base):
         self.assertEqual(errs, [])
 
 
+SECTIONS = {"ai-act-fria": "rischi", "ai-act-deadlines": "adempimenti", "ai-act-monitoring-incidents": "eventi",
+            "ai-act-prohibited-practices": "funzionalita", "ai-act-transparency": "voci", "ai-act-governance": "sistemi",
+            "ai-act-operator-roles": "modifiche", "ai-act-risk-classifier": "fatti_pertinenti"}
+NOT_ITEMS = {"documenti", "fonti_da_consultare", "questions", "rinvii", "not_covered", "refused"}
+
+
+def declared_item(s):
+    for k, v in s.items():
+        if isinstance(v, list) and k not in NOT_ITEMS:
+            for it in v:
+                if isinstance(it, dict) and it.get("status") == "DICHIARATO":
+                    return it
+    return None
+
+
+class Tema7QuestionTargets(Base):
+    """`resolves` anche su una sezione o un registro vuoto e, chiedendone il documento, su una voce DICHIARATO senza riscontro
+    testuale; rifiutati id inesistenti e voci chiuse."""
+
+    def test_empty_section(self):
+        for skill, v, s in self.each():
+            sec = SECTIONS.get(skill)
+            if sec is None:
+                continue
+            partial(s, "registro ancora vuoto")
+            s[sec] = []
+            for other in s.values():  # riferimenti alle voci tolte (misure -> rischi, riscontri -> voci)
+                if isinstance(other, list):
+                    for it in other:
+                        if isinstance(it, dict):
+                            for ref in ("rischi_ids",):
+                                if ref in it:
+                                    it[ref] = []
+            if skill == "ai-act-transparency":
+                s["riscontri"] = []
+            s["questions"] = [{"id": "q1", "text": "Quali voci deve contenere questo registro?", "resolves": sec}]
+            self.assertFalse(self.hit(v.validate(s), "resolves"), skill)
+            s["questions"][0]["resolves"] = "registro_inesistente"
+            self.assertTrue(self.hit(v.validate(s), "resolves deve essere il nome"), skill)
+
+    def test_section_not_empty_rejected(self):
+        for skill, v, s in self.each():
+            sec = SECTIONS.get(skill)
+            if sec is None or not s[sec]:
+                continue
+            partial(s)
+            s["questions"] = [{"id": "q1", "text": "Quali voci deve contenere questo registro?", "resolves": sec}]
+            self.assertTrue(self.hit(v.validate(s), "resolves deve essere il nome"), skill)
+
+    def test_declared_item_document_request(self):
+        for skill, v, s in self.each():
+            it = declared_item(s)
+            if it is None or (skill == "ai-act-transparency" and any(
+                    r.get("voce_id") == it.get("id") and r.get("status") == "VERIFICATO" for r in s["riscontri"])):
+                continue
+            partial(s, "voce dichiarata senza riscontro testuale")
+            s["questions"] = [{"id": "q1", "text": "Puoi incollare il testo del documento che lo descrive?", "resolves": it["id"]}]
+            self.assertEqual(v.validate(s), [], skill)
+            s["questions"][0]["text"] = "Chi ne è responsabile all'interno dell'organizzazione?"
+            self.assertTrue(self.hit(v.validate(s), "ha stato DICHIARATO"), skill)
+
+    def test_closed_transparency_item_rejected(self):
+        for skill, v, s in self.each():
+            if skill != "ai-act-transparency":
+                continue
+            r = next(x for x in s["riscontri"] if x.get("status") == "VERIFICATO")
+            voce = next(x for x in s["voci"] if x["id"] == r["voce_id"])
+            partial(s, "domanda su una voce già riscontrata")
+            s["questions"] = [{"id": "q1", "text": "Puoi incollare il testo dell'informativa?", "resolves": voce["id"]}]
+            self.assertTrue(self.hit(v.validate(s), "resolves"), voce)
+
+
 if __name__ == "__main__":
     unittest.main()
