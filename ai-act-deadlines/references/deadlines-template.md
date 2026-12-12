@@ -50,7 +50,7 @@ Categorie: `testo_regolamento`, `atti_ue_modificativi_o_attuativi`, `linee_guida
 
 ## Domande, rinvii, rifiuti
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: nome di un fatto o id di un adempimento aperto; id di un documento citato e non fornito; id di una fonte PROPOSTA.
-- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «calcolo delle date»).
+- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «calcolo delle date» o «livello di maturità», anche in `not_covered`; mai un valore come «livello alto»).
 
 ## Esito
 BLOCCATO_DA_DATI con `soggetto` o `perimetro` MANCANTE o DA_CONFERMARE; BLOCCATO_DA_FONTI con uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE; altrimenti PARZIALE se resta un elemento aperto (vedi SKILL), COMPLETO se nessuno. COMPLETO non dice che il soggetto sia in tempo né che gli adempimenti siano tutti quelli dovuti.

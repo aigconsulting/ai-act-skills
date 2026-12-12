@@ -41,7 +41,7 @@ Categorie: `testo_regolamento`, `normativa_nazionale`, `normativa_di_settore`, `
 
 ## Domande, rinvii, rifiuti
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: `soggetto`, `stato_membro`, `ambiti`, id di un ambito con fatto aperto, id di un documento citato e non fornito, id di una fonte PROPOSTA.
-- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason`.
+- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «livello di maturità», anche in `not_covered`; mai un valore come «livello alto», né consigli, obblighi, garanzie).
 
 ## Esito
 Stato membro diverso dall'Italia o NON_APPLICABILE: PARZIALE con motivo ed elenchi operativi vuoti. Poi BLOCCATO_DA_DATI (soggetto o Stato membro non noti, nessun ambito), BLOCCATO_DA_FONTI (essenziali o normativa nazionale in conflitto o non verificabili), PARZIALE se resta un elemento aperto, COMPLETO se nessuno. COMPLETO non è un giudizio di conformità.

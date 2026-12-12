@@ -53,7 +53,7 @@ Una voce per categoria: `testo_regolamento`, `linee_guida_commissione`, `codici_
 
 ## Domande, rinvii, rifiuti
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: nome di un fatto o id di una voce aperta (anche un riscontro `testo_non_trovato` o una voce DA_CONFERMARE); id di un documento citato e non fornito; id di una fonte PROPOSTA.
-- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «decisione sugli obblighi di trasparenza»; restano vietati consigli, obblighi, garanzie, importi).
+- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «decisione sugli obblighi di trasparenza» o «livello di maturità», anche in `not_covered`; mai un valore come «livello alto»; restano vietati consigli, obblighi, garanzie, importi).
 
 ## Esito
 BLOCCATO_DA_DATI con un fatto essenziale MANCANTE o DA_CONFERMARE; BLOCCATO_DA_FONTI con uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE; altrimenti PARZIALE se resta un elemento aperto (vedi SKILL), COMPLETO se nessuno. COMPLETO non è una decisione sugli obblighi né un giudizio sull'informativa.

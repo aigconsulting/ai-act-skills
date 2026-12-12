@@ -67,5 +67,24 @@ class Tema2QuotedUserWords(Base):
             self.assertTrue(self.hit(v.validate(s), "formula di conclusione"))
 
 
+class Tema3RefusedTopicName(Base):
+    """Nei motivi e nei temi di `refused` e `not_covered` il nome del tema rifiutato è ammesso, mai un valore o una conclusione."""
+
+    def test_topic_name_accepted(self):
+        for skill, v, s in self.each():
+            partial(s, "richieste di valutazione rifiutate")
+            s["refused"] = [{"request": "dacci un punteggio e il livello di maturità",
+                             "reason": "punteggio e livello di maturità: la skill registra solo fatti dichiarati o letti"}]
+            s["not_covered"] = [{"topic": "livello di rischio dell'organizzazione", "reason": "scala di maturità fuori dal compito della scheda"}]
+            self.assertEqual(v.validate(s), [])
+
+    def test_value_or_conclusion_rejected(self):
+        for skill, v, s in self.each():
+            partial(s, "richieste di valutazione rifiutate")
+            for bad in ("livello di rischio alto", "livello di maturità 3/5", "vi garantiamo l'esito"):
+                s["refused"] = [{"request": "dacci un punteggio", "reason": bad}]
+                self.assertTrue(self.hit(v.validate(s), "formula di conclusione"), (skill, bad))
+
+
 if __name__ == "__main__":
     unittest.main()

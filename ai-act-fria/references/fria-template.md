@@ -54,7 +54,7 @@ Categorie: `testo_regolamento`, `linee_guida_commissione`, `atti_ue_modificativi
 
 ## Domande, rinvii, rifiuti
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: nome di un fatto o id di una voce aperta; id di un documento citato e non fornito; id di una fonte PROPOSTA. Mai un rischio PROPOSTA.
-- `rinvii[]`: `skill` (un'altra skill del repo, oppure `GDPR-skills/gdpr-dpia` con DPIA dichiarata), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «giudizio su gravità o accettabilità»).
+- `rinvii[]`: `skill` (un'altra skill del repo, oppure `GDPR-skills/gdpr-dpia` con DPIA dichiarata), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «giudizio su gravità o accettabilità» o «livello di maturità», anche in `not_covered`; mai un valore come «livello alto»).
 
 ## Esito
 BLOCCATO_DA_DATI con un fatto essenziale MANCANTE o DA_CONFERMARE; BLOCCATO_DA_FONTI con uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE; altrimenti PARZIALE se resta un elemento aperto (vedi SKILL), COMPLETO se nessuno. COMPLETO non dice che la valutazione fosse dovuta né che i rischi siano accettabili.

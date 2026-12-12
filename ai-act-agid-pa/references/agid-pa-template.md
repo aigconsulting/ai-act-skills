@@ -41,7 +41,7 @@ Categorie: `linee_guida_agid_adozione`, `linee_guida_agid_sviluppo_e_acquisto`, 
 
 ## Domande, rinvii, rifiuti
 - `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: nome di un fatto o id di un elemento aperto; id di un documento citato e non fornito; id di una fonte PROPOSTA.
-- `rinvii[]`: `skill` (un'altra skill del repo, oppure `design-italia-skills`), `motivo` (solo testo, senza link). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason`.
+- `rinvii[]`: `skill` (un'altra skill del repo, oppure `design-italia-skills`), `motivo` (solo testo, senza link). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «livello di maturità», anche in `not_covered`; mai un valore come «livello alto», né consigli, obblighi, garanzie).
 
 ## Esito
 `pubblica_amministrazione_italiana` dichiarato `false`: PARZIALE con motivo ed elenchi operativi vuoti. Poi BLOCCATO_DA_DATI (un fatto essenziale MANCANTE o DA_CONFERMARE), BLOCCATO_DA_FONTI (uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE), PARZIALE se resta un elemento aperto, COMPLETO se nessuno. COMPLETO non è un giudizio di rispetto delle linee guida.

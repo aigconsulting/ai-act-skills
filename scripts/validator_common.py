@@ -18,7 +18,8 @@ extra_assertive).
 
 Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLITTO_FONTI con data_fonte null (le date
 stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita all'utente, nella nota di un dato DICHIARATO
-esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali).
+esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali); nei motivi e nei temi di refused e not_covered il nome del tema
+rifiutato («livello di maturità») è ammesso, mai un valore.
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -155,6 +156,11 @@ QUESTION_DUTY_RE = re.compile(r"\b(notific\w+|comunic\w+|obblig\w+|dovut\w+|nece
 # nominare la richiesta; restano rifiutate le formule con cui la skill stessa consiglia o garantisce.
 ADVICE_NOUN_RE = re.compile(r"\b(?:un|uno|una|il|lo|la|le|i|dei|delle|del|della|di|sul|sulla|su|per|alla|richiest[ae]|chiede)\s+"
                             r"(?:consigli|consiglio|raccomandazion[ei]|garanzi[ae])\b", re.I)
+# Nei motivi e nei temi di `refused`/`not_covered` il NOME del tema rifiutato («livello di maturità», «punteggio di rischio»,
+# «giudizio di conformità») è ammesso; un valore resta rifiutato («livello di rischio alto», «maturità 3/5»).
+TOPIC_NOUN_RE = re.compile(r"\b(?:livell\w+|punteggi\w*|valutazion\w+|giudizi\w*|scal[ae]|indic[ei]|grad[oi])\s+"
+                           r"(?:di\s+|del\s+|della\s+|dell'\s*|sul\s+|sulla\s+)?(?:rischio|maturit\w+|conformità|adeguatezza|affidabilità)\b"
+                           r"(?!\s+(?:alt|medi|bass|elevat|minim|massim|\d))", re.I)
 # Parole di giudizio: vietate nei testi della scheda, esclusi richiesta citata, motivi di rifiuto o di non copertura.
 JUDGEMENT_WORDS = [r"\b(in)?adegua(t\w+|tezza)\b", r"\b(in)?sufficien\w+", r"\bcaren\w+", r"\b(in)?idone\w+",
                    r"\bconform\w+", r"\bcompliant\b", r"\bin regola\b"]
@@ -352,7 +358,7 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         s_named = SKILL_NAME_RE.sub(" ", s_formula)  # il nome di una skill («ai-act-conformity») non è una formula
         for rx in allowed_names:
             s_named = re.sub(rx, " ", s_named, flags=re.I)
-        s_assert = ADVICE_NOUN_RE.sub(" ", s_named) if refusal else s_named
+        s_assert = TOPIC_NOUN_RE.sub(" ", ADVICE_NOUN_RE.sub(" ", s_named)) if refusal else s_named
         if _is_question(path) and not QUESTION_DUTY_RE.search(s):
             s_assert = QUESTION_SCOPE_MODAL_RE.sub(" ", s_assert)
         # Nei motivi e nei temi di `refused`/`not_covered` si nomina la richiesta rifiutata («giudizio su una pratica vietata»,
