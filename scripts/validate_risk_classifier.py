@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-risk-classifier"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "finalita_prevista", "settore")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'finalita_prevista', 'settore', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 FATTI_CATEGORIE = {"componente_di_sicurezza_o_prodotto_normato", "ambito_d_uso", "persone_interessate", "effetti_su_decisioni",
                    "profilazione", "interazione_con_persone", "contenuti_generati_o_manipolati", "capacita_generali_del_modello",
                    "altro"}

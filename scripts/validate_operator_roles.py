@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-operator-roles"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 RUOLI = {"fornitore", "deployer", "importatore", "distributore", "rappresentante_autorizzato"}
 FATTI_ATTORE = ("sviluppa", "nome_o_marchio_proprio", "usa_il_sistema", "stabilito_ue")
 DOC_CATEGORIE = {"contratto_di_fornitura", "contratto_di_distribuzione", "mandato_rappresentante", "documentazione_tecnica",

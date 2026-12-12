@@ -235,5 +235,36 @@ class Tema7QuestionTargets(Base):
             self.assertTrue(self.hit(v.validate(s), "resolves"), voce)
 
 
+class Tema8EssentialsPriority(Base):
+    """Più essenziali aperti che domande: domande sui primi tre in ordine di priorità (ESSENZIALI del validatore, come nella
+    SKILL), i restanti nominati in outcome_reason."""
+
+    def test_priority_and_reason(self):
+        for skill, v, s in self.each():
+            ess = list(v.ESSENZIALI)
+            if len(ess) <= 3 or skill == "ai-act-italy":
+                continue
+            for k in ess:
+                missing(s[k])
+            for f in s["fonti_da_consultare"]:
+                propose(f, s=s)
+            blocked_registers(s)
+            s["rinvii"] = [r for r in s["rinvii"]]
+            for k, other in (("ruolo_dichiarato", "ai-act-operator-roles"), ("categoria_dichiarata", "ai-act-risk-classifier")):
+                if k in ess and other != skill and not any(r["skill"] == other for r in s["rinvii"]):
+                    s["rinvii"].append({"skill": other, "motivo": "dato non dichiarato: se ne occupa la skill dedicata"})
+            s["outcome"] = "BLOCCATO_DA_DATI"
+            s["outcome_reason"] = f"dati essenziali non indicati dall'utente; {ess[3]} da chiedere dopo"
+            s["questions"] = [{"id": f"q{i}", "text": "Quale dato indica l'utente per questo punto?", "resolves": k}
+                              for i, k in enumerate(ess[:3], 1)]
+            self.assertEqual(v.validate(s), [], skill)
+            s["outcome_reason"] = "dati essenziali non indicati dall'utente"
+            self.assertTrue(self.hit(v.validate(s), "si nominano nel motivo"), skill)
+            s["outcome_reason"] = f"dati essenziali non indicati dall'utente; {ess[0]} da chiedere dopo"
+            s["questions"] = [{"id": f"q{i}", "text": "Quale dato indica l'utente per questo punto?", "resolves": k}
+                              for i, k in enumerate(ess[1:], 1)]
+            self.assertTrue(self.hit(v.validate(s), "primi in ordine di priorità"), skill)
+
+
 if __name__ == "__main__":
     unittest.main()

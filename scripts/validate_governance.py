@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-governance"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "perimetro")
-ESSENZIALI = FATTI
+ESSENZIALI = ('perimetro', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"inventario_dei_sistemi", "ruoli_interni", "alfabetizzazione", "politica_d_uso", "gestione_delle_modifiche", "altro"}
 SISTEMA_STATUSES = {"VERIFICATO", "DICHIARATO", "DA_CONFERMARE", "NON_VERIFICABILE", "CONFLITTO_FONTI"}
 DOC_CATEGORIE = {"inventario", "politica_interna", "piano_di_formazione", "riepilogo_formazione", "atto_organizzativo", "altro"}

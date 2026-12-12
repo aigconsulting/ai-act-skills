@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-conformity"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'categoria_dichiarata', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"percorso_di_valutazione", "organismo_notificato", "dichiarazione_ue", "marcatura", "registrazione"}
 DOC_CATEGORIE = {"dichiarazione_ue", "certificato_dell_organismo", "documentazione_tecnica", "procedura_interna",
                  "ricevuta_di_registrazione", "contratto", "altro"}

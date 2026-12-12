@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-deadlines"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "perimetro", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = ("soggetto", "perimetro")
+ESSENZIALI = ('perimetro', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 # Categorie come in ai-act-risk-classifier: solo dichiarate o lette, mai assegnate.
 CATEGORIE = {"alto_rischio_componente_o_prodotto", "alto_rischio_ambito_d_uso", "trasparenza", "modello_uso_generale", "altra"}
 TEMI = {"pratiche_vietate", "alfabetizzazione", "modelli_uso_generale", "sistemi_alto_rischio", "trasparenza",

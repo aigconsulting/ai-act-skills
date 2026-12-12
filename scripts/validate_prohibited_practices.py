@@ -17,7 +17,7 @@ import validator_common as vc
 SELF = "ai-act-prohibited-practices"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "finalita", "contesto_uso")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'finalita', 'contesto_uso', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TIPI = {"elaborazione_dati_biometrici", "analisi_di_emozioni_o_stati_d_animo", "valutazione_o_classificazione_di_persone",
         "previsione_su_comportamenti_di_persone", "influenza_su_scelte_o_comportamenti", "raccolta_di_immagini_del_volto",
         "identificazione_di_persone_a_distanza", "altro"}

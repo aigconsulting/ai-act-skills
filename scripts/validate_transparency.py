@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-transparency"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "contesto_uso")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'contesto_uso', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TIPI = {"interazione_diretta_con_persone", "contenuto_sintetico_testo", "contenuto_sintetico_audio_immagini_video",
         "contenuto_che_imita_persone_o_fatti_reali", "testo_pubblicato_per_informare_il_pubblico",
         "riconoscimento_emozioni_o_categorizzazione_biometrica", "altro"}

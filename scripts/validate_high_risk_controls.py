@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-high-risk-controls"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "categoria_dichiarata")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'categoria_dichiarata', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 AREE = {"gestione_dei_rischi", "dati_e_governance_dei_dati", "documentazione_tecnica", "registrazione_degli_eventi",
         "trasparenza_verso_i_deployer", "sorveglianza_umana", "accuratezza_robustezza_cibersicurezza",
         "sistema_di_gestione_della_qualita"}

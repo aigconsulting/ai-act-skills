@@ -18,7 +18,7 @@ import validator_common as vc
 SELF = "ai-act-scope"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "mercato", "finalita", "stabilimento")
-ESSENZIALI = ("soggetto", "sistema", "mercato")
+ESSENZIALI = ('sistema', 'mercato', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TEMI = ("funzionamento_dichiarato", "immissione_o_messa_in_servizio", "uso_nell_unione", "output_usato_nell_unione",
         "difesa_o_sicurezza_nazionale", "ricerca_e_sviluppo", "uso_personale_non_professionale", "licenza_libera",
         "autorita_paesi_terzi_o_organizzazioni_internazionali")

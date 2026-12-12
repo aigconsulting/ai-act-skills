@@ -27,6 +27,11 @@ ROLES = {"fornitore", "deployer", "altro"}
 JURISDICTIONS = {"italia", "altro_stato_membro"}
 TRIGGERS = {"richiesta_autorita", "segnalazione", "nessuno"}
 INPUT_KEYS = ("subject_role", "jurisdiction", "sector", "trigger_event")
+# Ordine di priorità delle domande sui dati minimi (SKILL, «Input necessari»): con più di 3 dati mancanti le domande vanno
+# sui primi tre e il restante si nomina in outcome_reason.
+PRIORITY = ("subject_role", "jurisdiction", "trigger_event", "sector")
+INPUT_NAMES = {"subject_role": ("ruol",), "jurisdiction": ("giurisdizion", "stato membro", "stato"), "trigger_event": ("event",),
+               "sector": ("settor",)}
 AUTHORITY_CATEGORIES = (
     "vigilanza_mercato", "autorita_notificante", "ufficio_ia_ue", "protezione_dati",
     "autorita_settoriale", "tutela_diritti_fondamentali",
@@ -477,6 +482,18 @@ def validate(plan, root=ROOT, today=None):
             extra = set(q) - {"id", "text", "input"}
             if extra:
                 errs.append(f"{w}: campi non previsti {sorted(extra)}")
+        ordered = [k for k in PRIORITY if k in missing_inputs]
+        if len(ordered) > MAX_QUESTIONS:
+            skipped = [k for k in ordered[:MAX_QUESTIONS] if k not in qinputs]
+            if skipped:
+                errs.append("questions: più dati minimi mancanti che domande: le domande vanno sui primi in ordine di priorità ("
+                            + ", ".join(ordered[:MAX_QUESTIONS]) + "); manca " + ", ".join(skipped))
+            reason = plan.get("outcome_reason") if isinstance(plan.get("outcome_reason"), str) else ""
+            unnamed = [k for k in ordered[MAX_QUESTIONS:]
+                       if k not in reason and not any(n in reason.lower() for n in INPUT_NAMES[k])]
+            if unnamed:
+                errs.append("outcome_reason: i dati minimi mancanti rimasti senza domanda si nominano nel motivo dell'esito ("
+                            + ", ".join(unnamed) + ")")
         if missing_inputs and not questions:
             errs.append(f"questions: dati minimi mancanti {missing_inputs}: serve almeno una domanda (massimo {MAX_QUESTIONS})")
         if not missing_inputs and questions:

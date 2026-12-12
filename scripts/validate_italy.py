@@ -22,7 +22,7 @@ SELF = "ai-act-italy"
 PA_SKILL = "ai-act-agid-pa"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "stato_membro")
-ESSENZIALI = ("soggetto", "stato_membro", "ambiti")
+ESSENZIALI = ('stato_membro', 'ambiti', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 STATO_STATUSES = vc.FACT_STATUSES | {"NON_APPLICABILE"}
 AMBITI = {"pubblica_amministrazione", "sanita", "lavoro", "professioni_intellettuali", "giustizia", "minori",
           "diritto_d_autore", "altro_dichiarato"}  # etichette di lavoro

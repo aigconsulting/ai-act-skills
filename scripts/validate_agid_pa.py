@@ -22,7 +22,7 @@ SELF = "ai-act-agid-pa"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 EXTERNAL = ("design-italia-skills",)
 FATTI = ("soggetto", "pubblica_amministrazione_italiana", "perimetro")
-ESSENZIALI = FATTI
+ESSENZIALI = ('pubblica_amministrazione_italiana', 'perimetro', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"procedure_di_adozione", "acquisti", "sistemi_in_uso", "strategia_e_pianificazione", "ruoli_e_referenti",
             "competenze_e_formazione", "altro"}
 DOC_CATEGORIE = {"atto_di_adozione", "contratto_o_capitolato", "piano_o_strategia", "inventario", "atto_organizzativo", "altro"}

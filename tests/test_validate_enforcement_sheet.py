@@ -137,12 +137,26 @@ class MinimalInputs(Rule):
         p = complete()
         for k in ("subject_role", "jurisdiction", "sector", "trigger_event"):
             p[k] = missing()
+        p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto; il settore si chiede dopo",
+                 authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[src("F1", examined=False)],
+                 questions=[{"id": f"Q{i}", "text": f"Domanda numero {i} sul caso?", "input": k}
+                            for i, k in enumerate(("subject_role", "jurisdiction", "trigger_event", "sector"), 1)])
+        self.assertRejected(p, "massimo 3")
+        p["questions"] = p["questions"][:3]
+        self.assertValid(p)
+
+    def test_tema8_priority_and_reason(self):
+        p = complete()
+        for k in ("subject_role", "jurisdiction", "sector", "trigger_event"):
+            p[k] = missing()
         p.update(outcome="BLOCCATO_DA_DATI", outcome_reason="Nessun dato minimo fornito dal soggetto",
                  authorities=[], channels=[], documentation=[], sanction_categories=[], sanction_factors=[], sources=[src("F1", examined=False)],
                  questions=[{"id": f"Q{i}", "text": f"Domanda numero {i} sul caso?", "input": k}
-                            for i, k in enumerate(("subject_role", "jurisdiction", "sector", "trigger_event"), 1)])
-        self.assertRejected(p, "massimo 3")
-        p["questions"] = p["questions"][:3]
+                            for i, k in enumerate(("subject_role", "jurisdiction", "sector"), 1)])
+        self.assertRejected(p, "manca trigger_event")
+        p["questions"][2]["input"] = "trigger_event"
+        self.assertRejected(p, "outcome_reason: i dati minimi mancanti rimasti senza domanda")
+        p["outcome_reason"] = "Nessun dato minimo fornito dal soggetto; il settore resta da chiedere"
         self.assertValid(p)
 
 

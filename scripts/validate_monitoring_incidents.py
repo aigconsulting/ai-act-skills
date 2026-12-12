@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-monitoring-incidents"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"piano_di_monitoraggio", "raccolta_dati_d_uso", "registri_automatici", "canale_di_segnalazione",
             "procedura_per_gli_incidenti", "altro"}
 TIPI_EVENTO = {"rilevamento", "segnalazione_ricevuta", "esito_del_monitoraggio", "analisi_interna", "misura_correttiva",

@@ -23,7 +23,8 @@ rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un
 propria = data di consultazione dichiarata dall'utente, con nota che lo dice; dichiarazione di un terzo riferita
 dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza); scheda bloccata con le fonti per categoria
 (PROPOSTA) e registri senza voci aperte dalla skill (check_blocked_sheet); domande anche su una sezione o un
-registro vuoto (`sections`) e, chiedendone il documento, su una voce DICHIARATO senza riscontro testuale.
+registro vuoto (`sections`) e, chiedendone il documento, su una voce DICHIARATO senza riscontro testuale; con più
+essenziali aperti che domande, domande sui primi in ordine di priorità e i restanti nominati in outcome_reason.
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -820,6 +821,27 @@ def check_questions(qs, targets, essentials, errs, doc=None, sections=(), closed
     if len(resolved & set(open_essentials)) < need:
         errs.append(f"questions: {len(open_essentials)} dati essenziali aperti ({', '.join(open_essentials)}): "
                     f"servono almeno {need} domande che li risolvano")
+    if len(open_essentials) > MAX_QUESTIONS:
+        # Più essenziali aperti che domande: le domande vanno sui primi in ordine di priorità (l'ordine di `essentials`,
+        # scritto nella SKILL); i restanti si nominano in outcome_reason.
+        first, rest = open_essentials[:MAX_QUESTIONS], open_essentials[MAX_QUESTIONS:]
+        skipped = [k for k in first if k not in resolved]
+        if skipped and len(resolved & set(open_essentials)) >= need:
+            errs.append("questions: più dati essenziali aperti che domande: le domande vanno sui primi in ordine di priorità ("
+                        + ", ".join(first) + "); manca " + ", ".join(skipped))
+        reason = doc.get("outcome_reason") if isinstance(doc, dict) else None
+        unnamed = [k for k in rest if not essential_named(k, reason)]
+        if unnamed:
+            errs.append("outcome_reason: i dati essenziali aperti rimasti senza domanda si nominano nel motivo dell'esito ("
+                        + ", ".join(unnamed) + ")")
+
+
+def essential_named(key, text):
+    """True se `text` nomina il dato essenziale (la chiave o la radice della sua prima parola: «soggett», «categori»)."""
+    if not isinstance(text, str):
+        return False
+    stem = key.split("_")[0][:-1] if len(key.split("_")[0]) > 4 else key.split("_")[0]
+    return key in text or re.search(r"\b" + re.escape(stem), text, re.I) is not None
 
 
 def repo_skills(root):
