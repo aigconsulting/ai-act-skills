@@ -37,6 +37,8 @@ jobs:
         run: python3 scripts/validate_fria.py ai-act-fria/references/example-fria.json
       - name: Validazione della scheda di esempio di ai-act-deadlines
         run: python3 scripts/validate_deadlines.py ai-act-deadlines/references/example-deadlines.json
+      - name: Validazione della scheda di esempio di ai-act-monitoring-incidents
+        run: python3 scripts/validate_monitoring_incidents.py ai-act-monitoring-incidents/references/example-monitoring-incidents.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
