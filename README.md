@@ -11,7 +11,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-scope`](ai-act-scope/SKILL.md) | Ambito di applicazione: scheda dei fatti dichiarati o letti (soggetto, sistema, mercato, temi) e delle fonti da consultare, senza concludere se il sistema rientri, se sia un sistema di IA o se valga un'esclusione |
 | [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md) | Ruoli degli operatori: scheda degli attori con ruolo solo dichiarato o letto, fatti dichiarati, modifiche e fonti da consultare, senza qualificare ruoli; ruolo e fatti divergenti restano da confermare |
 | [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md) | Pratiche vietate |
-| [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio |
+| [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio: fatti pertinenti e classificazione solo dichiarata o letta per categoria, con le fonti da consultare, senza decidere classi, allegati o eccezioni |
 | [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md) | Requisiti dei sistemi ad alto rischio |
 | [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità |
 | [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli GPAI e rischio sistemico |
@@ -81,6 +81,7 @@ Limiti: i validatori (solo libreria standard) controllano forma, stati, coerenza
 Validazione degli esempi, dalla radice del repo:
 - [`ai-act-scope`](ai-act-scope/SKILL.md): `python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json` ([casi di prova](ai-act-scope/references/test-cases.md))
 - [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md): `python3 scripts/validate_operator_roles.py ai-act-operator-roles/references/example-operator-roles.json` ([casi di prova](ai-act-operator-roles/references/test-cases.md))
+- [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md): `python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json` ([casi di prova](ai-act-risk-classifier/references/test-cases.md))
 
 ## Progetto e limiti
 

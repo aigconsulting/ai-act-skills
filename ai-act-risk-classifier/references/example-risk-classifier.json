@@ -1,0 +1,255 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sulla classificazione dichiarata di un sistema che ordina le candidature per posizioni di magazzino; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Corvara Retail S.p.A. (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "sistema": {
+    "value": "software che ordina le candidature ricevute per le posizioni di magazzino e le presenta ai selezionatori",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "finalita_prevista": {
+    "value": "ordinare le candidature per aiutare i selezionatori a scegliere chi convocare a colloquio",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "settore": {
+    "value": "selezione del personale per la rete di negozi",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "fatti_pertinenti": [
+    {
+      "id": "p1",
+      "categoria": "ambito_d_uso",
+      "fatto": "usato dai selezionatori interni per le candidature alle posizioni di magazzino",
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p2",
+      "categoria": "effetti_su_decisioni",
+      "fatto": "l'ordine proposto orienta la scelta di chi convocare; la decisione finale resta ai selezionatori",
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p3",
+      "categoria": "persone_interessate",
+      "fatto": "candidati esterni alle posizioni aperte",
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p4",
+      "categoria": "interazione_con_persone",
+      "fatto": null,
+      "status": "NON_APPLICABILE",
+      "note": "assenza dichiarata nel messaggio dell'utente del 2026-12-11; la skill non la deduce",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "p5",
+      "categoria": "componente_di_sicurezza_o_prodotto_normato",
+      "fatto": null,
+      "status": "NON_APPLICABILE",
+      "note": "assenza dichiarata nel messaggio dell'utente del 2026-12-11; la skill non la deduce",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "dichiarazioni_categoria": [
+    {
+      "id": "c1",
+      "categoria": "alto_rischio_componente_o_prodotto",
+      "dichiarazione": "dichiarata_non_applicabile",
+      "deroga_dichiarata": null,
+      "fatti_ids": [
+        "p5"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f4"
+      ],
+      "status": "DICHIARATO",
+      "note": "classificazione dichiarata nel messaggio dell'utente del 2026-12-11; la skill non la decide",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "c2",
+      "categoria": "alto_rischio_ambito_d_uso",
+      "dichiarazione": "dichiarata_applicabile",
+      "deroga_dichiarata": false,
+      "fatti_ids": [
+        "p1",
+        "p2",
+        "p3"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2",
+        "f3"
+      ],
+      "status": "VERIFICATO",
+      "note": "classificazione letta nella valutazione interna incollata; la skill non la decide",
+      "examined": true,
+      "source_ref": "valutazione interna della classificazione incollata dall'utente, approvata il 2026-11-20 (esempio), sezione sulla categoria",
+      "data_fonte": "2026-11-20",
+      "fonti": []
+    },
+    {
+      "id": "c3",
+      "categoria": "trasparenza",
+      "dichiarazione": "dichiarata_non_applicabile",
+      "deroga_dichiarata": null,
+      "fatti_ids": [
+        "p4"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "DICHIARATO",
+      "note": "classificazione dichiarata nel messaggio dell'utente del 2026-12-11; la skill non la decide",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "c4",
+      "categoria": "modello_uso_generale",
+      "dichiarazione": "dichiarata_non_applicabile",
+      "deroga_dichiarata": null,
+      "fatti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "DICHIARATO",
+      "note": "classificazione dichiarata nel messaggio dell'utente del 2026-12-11; la skill non la decide",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "valutazione_interna",
+      "descrizione": "valutazione interna della classificazione del sistema",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "valutazione interna della classificazione incollata dall'utente, approvata il 2026-11-20 (esempio)",
+      "data_fonte": "2026-11-20",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale, parti sulla classificazione e relativi allegati",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulla classificazione e allegato sugli ambiti d'uso (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "orientamenti della Commissione sulla classificazione dei sistemi",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezioni sugli esempi pratici (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "atti dell'Unione che modificano gli allegati o attuano il regolamento",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti che modificano l'allegato sugli ambiti d'uso (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "normativa_armonizzazione_ue",
+      "descrizione": "normativa dell'Unione di armonizzazione dei prodotti pertinente per il sistema",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sull'ambito dell'atto (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto di armonizzazione incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-high-risk-controls",
+      "motivo": "i requisiti collegati alla categoria dichiarata si trattano nella skill sui requisiti"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}

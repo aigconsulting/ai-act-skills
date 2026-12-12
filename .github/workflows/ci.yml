@@ -21,6 +21,8 @@ jobs:
         run: python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json
       - name: Validazione della scheda di esempio di ai-act-operator-roles
         run: python3 scripts/validate_operator_roles.py ai-act-operator-roles/references/example-operator-roles.json
+      - name: Validazione della scheda di esempio di ai-act-risk-classifier
+        run: python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
