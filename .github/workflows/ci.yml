@@ -17,6 +17,8 @@ jobs:
         run: python3 scripts/validate_routing_plan.py ai-act-orchestrator/references/example-plan.json
       - name: Validazione della scheda di esempio di ai-act-enforcement
         run: python3 scripts/validate_enforcement_sheet.py ai-act-enforcement/references/example-sheet.json
+      - name: Validazione della scheda di esempio di ai-act-scope
+        run: python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:

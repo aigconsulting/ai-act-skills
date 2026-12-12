@@ -8,7 +8,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 
 | Skill | Competenza |
 | --- | --- |
-| [`ai-act-scope`](ai-act-scope/SKILL.md) | Ambito di applicazione |
+| [`ai-act-scope`](ai-act-scope/SKILL.md) | Ambito di applicazione: scheda dei fatti dichiarati o letti (soggetto, sistema, mercato, temi) e delle fonti da consultare, senza concludere se il sistema rientri, se sia un sistema di IA o se valga un'esclusione |
 | [`ai-act-operator-roles`](ai-act-operator-roles/SKILL.md) | Ruoli e responsabilità degli operatori |
 | [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md) | Pratiche vietate |
 | [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio |
@@ -79,6 +79,7 @@ Quattro skill producono schede di lavoro in JSON con lo stesso impianto: dati es
 Limiti: i validatori (solo libreria standard) controllano forma, stati, coerenza fra stato ed evidenza ed esito; non verificano che le fonti dicano quanto riportato né il merito giuridico; i controlli sulle formule di conclusione, su norme, termini e dati personali sono euristici. I casi di prova di ciascuna skill non sono ancora stati eseguiti con un agente isolato.
 
 Validazione degli esempi, dalla radice del repo:
+- [`ai-act-scope`](ai-act-scope/SKILL.md): `python3 scripts/validate_scope.py ai-act-scope/references/example-scope.json` ([casi di prova](ai-act-scope/references/test-cases.md))
 
 ## Progetto e limiti
 
