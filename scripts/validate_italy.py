@@ -22,7 +22,7 @@ SELF = "ai-act-italy"
 PA_SKILL = "ai-act-agid-pa"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "stato_membro")
-ESSENZIALI = ("soggetto", "stato_membro", "ambiti")
+ESSENZIALI = ('stato_membro', 'ambiti', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 STATO_STATUSES = vc.FACT_STATUSES | {"NON_APPLICABILE"}
 AMBITI = {"pubblica_amministrazione", "sanita", "lavoro", "professioni_intellettuali", "giustizia", "minori",
           "diritto_d_autore", "altro_dichiarato"}  # etichette di lavoro
@@ -152,6 +152,7 @@ def validate(doc, skills=None):
         blockers.append("ambiti con fatti aperti o senza una fonte nazionale collegata esaminata")
     if not na and not blocked_data and not blocked_fonti:
         vc.require_all_categories(cats, FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=(blocked_data or blocked_fonti) and not na, registers=(), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc,
                       not_applicable=na, operational_lists=OPERATIONAL)
     return errs

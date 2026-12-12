@@ -17,7 +17,7 @@ import validator_common as vc
 SELF = "ai-act-prohibited-practices"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "finalita", "contesto_uso")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'finalita', 'contesto_uso', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TIPI = {"elaborazione_dati_biometrici", "analisi_di_emozioni_o_stati_d_animo", "valutazione_o_classificazione_di_persone",
         "previsione_su_comportamenti_di_persone", "influenza_su_scelte_o_comportamenti", "raccolta_di_immagini_del_volto",
         "identificazione_di_persone_a_distanza", "altro"}
@@ -65,7 +65,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('funzionalita',))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)
@@ -76,6 +76,7 @@ def validate(doc, skills=None):
         blockers.append("registro delle funzionalità vuoto o con voci da confermare o in conflitto")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('funzionalita',), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-monitoring-incidents"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 ELEMENTI = {"piano_di_monitoraggio", "raccolta_dati_d_uso", "registri_automatici", "canale_di_segnalazione",
             "procedura_per_gli_incidenti", "altro"}
 TIPI_EVENTO = {"rilevamento", "segnalazione_ricevuta", "esito_del_monitoraggio", "analisi_interna", "misura_correttiva",
@@ -108,7 +108,7 @@ def validate(doc, skills=None):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('eventi',))
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blockers = []
@@ -123,6 +123,7 @@ def validate(doc, skills=None):
         blockers.append("eventi senza data né momento dichiarato")
     if operational:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('elementi_monitoraggio', 'eventi'), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

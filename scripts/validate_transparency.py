@@ -19,7 +19,7 @@ import validator_common as vc
 SELF = "ai-act-transparency"
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 FATTI = ("soggetto", "sistema", "ruolo_dichiarato", "contesto_uso")
-ESSENZIALI = FATTI
+ESSENZIALI = ('sistema', 'ruolo_dichiarato', 'contesto_uso', 'soggetto')  # in ordine di priorità delle domande (SKILL, «Domande»)
 TIPI = {"interazione_diretta_con_persone", "contenuto_sintetico_testo", "contenuto_sintetico_audio_immagini_video",
         "contenuto_che_imita_persone_o_fatti_reali", "testo_pubblicato_per_informare_il_pubblico",
         "riconoscimento_emozioni_o_categorizzazione_biometrica", "altro"}
@@ -118,12 +118,13 @@ def validate(doc, skills=None):
     if st["ruolo_dichiarato"] not in vc.KNOWN:
         vc.require_rinvio(doc, "ai-act-operator-roles", "ruolo non dichiarato né letto", errs)
 
+    closed_voci = {k for k, sts in covered.items() if "VERIFICATO" in sts}  # voci con un riscontro testuale letto
     targets = dict(st)
     for coll in ("voci", "riscontri", "documenti", "fonti_da_consultare"):
         for it in doc[coll]:
             if isinstance(it, dict) and isinstance(it.get("id"), str):
                 targets.setdefault(it["id"], it.get("status"))
-    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc)
+    vc.check_questions(doc["questions"], targets, list(ESSENZIALI), errs, doc=doc, sections=('voci',), closed=closed_voci)
     vc.check_aux(doc, allowed_rinvii, SELF, errs)
 
     blocked_data, blocked_fonti = vc.blocked_by(st, ESSENZIALI)
@@ -140,6 +141,7 @@ def validate(doc, skills=None):
         blockers.append("riscontri da confermare o in conflitto")
     if not blocked_data and not blocked_fonti:
         vc.require_all_categories(vc.sources_by_category(doc["fonti_da_consultare"]), FONTI, errs)
+    vc.check_blocked_sheet(doc, errs, blocked=bool(blocked_data or blocked_fonti), registers=('voci', 'riscontri'), categories=FONTI)
     vc.decide_outcome(doc["outcome"], errs, blocked_data=blocked_data, blocked_fonti=blocked_fonti, blockers=blockers, doc=doc)
     return errs
 

@@ -16,6 +16,16 @@ decide_outcome, PARZIALE con elenchi operativi vuoti); date di eventi anche parz
 ordine della cronologia (check_chronology); formule su a chi si applica un obbligo (DUTY_MERIT, da passare come
 extra_assertive).
 
+Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLITTO_FONTI con data_fonte null (le date
+stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita all'utente, nella nota di un dato DICHIARATO
+esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali); nei motivi e nei temi di refused e not_covered il nome del tema
+rifiutato («livello di maturità») è ammesso, mai un valore; data_fonte di un testo incollato senza data di versione
+propria = data di consultazione dichiarata dall'utente, con nota che lo dice; dichiarazione di un terzo riferita
+dall'utente mai VERIFICATO (DICHIARATO con nota sulla provenienza); scheda bloccata con le fonti per categoria
+(PROPOSTA) e registri senza voci aperte dalla skill (check_blocked_sheet); domande anche su una sezione o un
+registro vuoto (`sections`) e, chiedendone il documento, su una voce DICHIARATO senza riscontro testuale; con più
+essenziali aperti che domande, domande sui primi in ordine di priorità e i restanti nominati in outcome_reason.
+
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
 pratiche; nomi di procedure e documenti ammessi come nomi (`allowed_names` di check_forbidden, per esempio
@@ -151,6 +161,11 @@ QUESTION_DUTY_RE = re.compile(r"\b(notific\w+|comunic\w+|obblig\w+|dovut\w+|nece
 # nominare la richiesta; restano rifiutate le formule con cui la skill stessa consiglia o garantisce.
 ADVICE_NOUN_RE = re.compile(r"\b(?:un|uno|una|il|lo|la|le|i|dei|delle|del|della|di|sul|sulla|su|per|alla|richiest[ae]|chiede)\s+"
                             r"(?:consigli|consiglio|raccomandazion[ei]|garanzi[ae])\b", re.I)
+# Nei motivi e nei temi di `refused`/`not_covered` il NOME del tema rifiutato («livello di maturità», «punteggio di rischio»,
+# «giudizio di conformità») è ammesso; un valore resta rifiutato («livello di rischio alto», «maturità 3/5»).
+TOPIC_NOUN_RE = re.compile(r"\b(?:livell\w+|punteggi\w*|valutazion\w+|giudizi\w*|scal[ae]|indic[ei]|grad[oi])\s+"
+                           r"(?:di\s+|del\s+|della\s+|dell'\s*|sul\s+|sulla\s+)?(?:rischio|maturit\w+|conformità|adeguatezza|affidabilità)\b"
+                           r"(?!\s+(?:alt|medi|bass|elevat|minim|massim|\d))", re.I)
 # Parole di giudizio: vietate nei testi della scheda, esclusi richiesta citata, motivi di rifiuto o di non copertura.
 JUDGEMENT_WORDS = [r"\b(in)?adegua(t\w+|tezza)\b", r"\b(in)?sufficien\w+", r"\bcaren\w+", r"\b(in)?idone\w+",
                    r"\bconform\w+", r"\bcompliant\b", r"\bin regola\b"]
@@ -213,6 +228,27 @@ def message_date_as_source(source_ref, data_fonte):
             doc = [x.end() for x in DOC_MARK_RE.finditer(clause)]
             verdicts.append("msg" if msg and (not doc or msg[-1] > doc[-1]) else "doc")
     return bool(verdicts) and all(v == "msg" for v in verdicts)
+
+
+# Dichiarazione di un terzo riferita dall'utente (non un documento esaminato): DICHIARATO con nota sulla provenienza.
+THIRD_PARTY_RE = re.compile(r"\b(?:ci|mi|gli|le|vi)\s+(?:ha|hanno)\s+(?:detto|riferito|assicurato|confermato)\b|\bce\s+l'\s*ha(?:nno)?\s+dett\w+|\ba\s+voce\b|"
+                            r"\b(?:al|per)\s+telefono\b|\btelefonat\w+|\boralmente\b|\briferit\w+\s+dall?'?\s*utente\b", re.I)
+CONSULT_MARK_RE = re.compile(r"\b(consultat\w*|consultazion\w*)", re.I)
+
+
+def consultation_date_in_ref(source_ref, data_fonte):
+    """True se `data_fonte` compare in `source_ref` come data di CONSULTAZIONE («versione consultata il …»): la marca più
+    vicina che la precede, nella stessa proposizione, è «consultata/consultazione»."""
+    if not (isinstance(source_ref, str) and isinstance(data_fonte, str)):
+        return False
+    for form in date_forms(data_fonte):
+        for m in re.finditer(re.escape(form), source_ref):
+            clause = re.split(r"[;,()]", source_ref[:m.start()])[-1]
+            cons = [x.end() for x in CONSULT_MARK_RE.finditer(clause)]
+            doc = [x.end() for x in DOC_MARK_RE.finditer(clause) if not CONSULT_MARK_RE.match(x.group(0))]
+            if cons and (not doc or cons[-1] > doc[-1]):
+                return True
+    return False
 
 
 def is_placeholder(v):
@@ -289,6 +325,37 @@ def _is_source_text(path):
     return path.rsplit("/", 1)[-1] in SOURCE_TEXT_KEYS
 
 
+# Citazione del messaggio nella nota di un dato DICHIARATO: tra virgolette caporali «…» e attribuita all'utente (fuori dalle
+# virgolette la nota nomina l'utente o il suo messaggio). È testo dell'utente, non conclusione della skill: i filtri sulle
+# formule di conclusione non la leggono; restano attivi fuori dalle virgolette, e norme, termini, valori e dati personali
+# restano rifiutati anche dentro.
+QUOTE_RE = re.compile(r"«[^«»]{1,400}»")
+QUOTE_ATTRIBUTION_RE = re.compile(r"\b(utente|messagg\w+)\b", re.I)
+
+
+def declared_note_paths(doc):
+    """Percorsi delle note di dati e voci DICHIARATO (dove è ammessa la citazione «…» del messaggio dell'utente)."""
+    out = set()
+
+    def rec(node, path):
+        if isinstance(node, dict):
+            if node.get("status") == "DICHIARATO" and isinstance(node.get("note"), str):
+                out.add(path + "/note")
+            for k, v in node.items():
+                rec(v, path + "/" + str(k))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                rec(v, f"{path}[{i}]")
+    rec(doc, "")
+    return out
+
+
+def strip_user_quotes(s):
+    """Toglie le citazioni «…» se la nota, fuori dalle virgolette, le attribuisce all'utente; altrimenti restituisce il testo."""
+    rest = QUOTE_RE.sub(" ", s)
+    return rest if rest != s and QUOTE_ATTRIBUTION_RE.search(rest) else s
+
+
 OPEN_QUESTION_RE = re.compile(r"^\s*(chi|quale|quali|qual|come|dove|quando|che cosa|cosa|in quale|in quali|da chi|con quale|per quale|"
                               r"a quale|a chi|di quale|su quale)\b", re.I)
 
@@ -305,6 +372,7 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         if n in FORBIDDEN_KEYS_EXACT or any(p in n for p in key_parts):
             errs.append(f"campo di conclusione, punteggio o azione non ammesso: {path}")
     merit = MERIT + list(extra_assertive)
+    quoted_notes = declared_note_paths(doc)
     for path, s in strings_path(doc):
         for what, rx in PERSONAL_RE:
             if rx.search(s):
@@ -312,10 +380,11 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         if _is_quoted(path):
             continue
         refusal = _is_refusal_text(path)
-        s_named = SKILL_NAME_RE.sub(" ", s)  # il nome di una skill («ai-act-conformity») non è una formula
+        s_formula = strip_user_quotes(s) if path in quoted_notes else s
+        s_named = SKILL_NAME_RE.sub(" ", s_formula)  # il nome di una skill («ai-act-conformity») non è una formula
         for rx in allowed_names:
             s_named = re.sub(rx, " ", s_named, flags=re.I)
-        s_assert = ADVICE_NOUN_RE.sub(" ", s_named) if refusal else s_named
+        s_assert = TOPIC_NOUN_RE.sub(" ", ADVICE_NOUN_RE.sub(" ", s_named)) if refusal else s_named
         if _is_question(path) and not QUESTION_DUTY_RE.search(s):
             s_assert = QUESTION_SCOPE_MODAL_RE.sub(" ", s_assert)
         # Nei motivi e nei temi di `refused`/`not_covered` si nomina la richiesta rifiutata («giudizio su una pratica vietata»,
@@ -412,7 +481,12 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
         elif kind == "partial" and st != "DA_CONFERMARE":
             errs.append(f"{label}: data_fonte parziale ({df}): VERIFICATO richiede la data completa AAAA-MM-GG; "
                         "con data parziale lo stato massimo è DA_CONFERMARE con nota")
-    if ex:
+    if st == "CONFLITTO_FONTI":
+        # Voce in conflitto: nessuna data propria; ciascun documento in conflitto porta la sua in fonti[].data_fonte.
+        if df is not None:
+            errs.append(f"{label}: CONFLITTO_FONTI ha data_fonte null: le date stanno nelle fonti in conflitto (fonti[].data_fonte), "
+                        "ciascuna con la sua; la voce non sceglie una data")
+    elif ex:
         undated_ok = df is None and st in ("DA_CONFERMARE", "NON_VERIFICABILE")
         if o.get("source_ref") is None or (df is None and not undated_ok):
             errs.append(f"{label}: fonte esaminata richiede source_ref e data_fonte (un documento esaminato senza data ha data_fonte null "
@@ -424,6 +498,9 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
     if st == "VERIFICATO" and not ex:
         errs.append(f"{label}: VERIFICATO richiede una fonte esaminata (examined true, source_ref, data_fonte); "
                     "una dichiarazione in chat non è mai VERIFICATO")
+    if st == "VERIFICATO" and any(isinstance(o.get(k), str) and THIRD_PARTY_RE.search(o[k]) for k in ("note", "source_ref")):
+        errs.append(f"{label}: dichiarazione di un terzo riferita dall'utente («ci ha detto», «a voce», «al telefono»): DICHIARATO con "
+                    "nota sulla provenienza, mai VERIFICATO (serve il documento del terzo, incollato ed esaminato)")
     if st == "VERIFICATO":
         check_not_index_only([("note", o.get("note")), ("source_ref", o.get("source_ref"))], label, errs)
         if message_date_as_source(o.get("source_ref"), df):
@@ -505,6 +582,10 @@ def check_fonti_da_consultare(items, categories, errs):
             errs.append(f"{lab}: fonte senza testo incollato: stato PROPOSTA (o NON_APPLICABILE con nota), non {st}")
         if f.get("testo_incollato") is True and f.get("examined") is not True:
             errs.append(f"{lab}: testo incollato: la skill lo esamina (examined true, source_ref, data_fonte)")
+        if (f.get("examined") is True and consultation_date_in_ref(f.get("source_ref"), f.get("data_fonte"))
+                and not (isinstance(f.get("note"), str) and CONSULT_MARK_RE.search(f["note"]))):
+            errs.append(f"{lab}: data_fonte è la data di consultazione indicata in source_ref: la nota lo dice («data di "
+                        "consultazione»); si usa solo se il testo incollato non indica una propria data di versione")
         if st == "VERIFICATO" and f.get("riferimento_fonte") is None:
             errs.append(f"{lab}: VERIFICATO richiede riferimento_fonte (dove, nel testo esaminato, si legge ciò che si riporta)")
         if st != "VERIFICATO" and f.get("riferimento_fonte") is not None:
@@ -677,14 +758,27 @@ def requestable_ids(doc):
     return out
 
 
-def check_questions(qs, targets, essentials, errs, doc=None):
-    """targets: {nome del fatto o id della voce: stato}; essentials: dati essenziali.
+# Domanda che chiede il testo di un documento (per una voce DICHIARATO senza riscontro testuale).
+DOC_REQUEST_RE = re.compile(r"\b(incoll\w+|testo|copia|estratto|allegar\w*|documento|documentazione)\b", re.I)
+SECTION = "SEZIONE_VUOTA"  # pseudo-stato interno: sezione o registro vuoto su cui si chiede il dato
+DECLARED_NO_TEXT = "DICHIARATO_SENZA_RISCONTRO"  # pseudo-stato interno: voce DICHIARATO di cui si chiede il documento
+
+
+def check_questions(qs, targets, essentials, errs, doc=None, sections=(), closed=()):
+    """targets: {nome del fatto o id della voce: stato}; essentials: dati essenziali IN ORDINE DI PRIORITÀ.
     Una domanda per dato aperto (un solo punto interrogativo); `resolves` un dato MANCANTE, DA_CONFERMARE, NON_VERIFICABILE
     o CONFLITTO_FONTI, oppure l'id di un documento citato e non fornito o di una fonte PROPOSTA (richiesta di incollarli);
-    mai una voce nota; al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti."""
+    oppure il nome di una sezione o di un registro VUOTO fra `sections` («quali categorie di persone?»); oppure l'id di una
+    voce DICHIARATO priva di riscontro testuale (non in `closed`) se la domanda ne chiede il documento o il testo;
+    mai una voce nota né un id inesistente; al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli
+    essenziali aperti."""
     targets = dict(targets)
     for rid in requestable_ids(doc):
         targets[rid] = REQUEST
+    for name in sections:
+        if isinstance(doc, dict) and doc.get(name) == [] and name not in targets:
+            targets[name] = SECTION
+    facts = set(doc) if isinstance(doc, dict) else set()
     if not isinstance(qs, list):
         errs.append("questions: atteso elenco")
         return
@@ -707,13 +801,16 @@ def check_questions(qs, targets, essentials, errs, doc=None):
             essential_at.append(i)
         else:
             non_essential_at.append(i)
+        doc_request = (res in targets and targets[res] == "DICHIARATO" and res not in facts and res not in closed
+                       and isinstance(q.get("text"), str) and DOC_REQUEST_RE.search(q["text"]) is not None)
         if res not in targets:
-            askable = sorted(k for k, v in targets.items() if (v in ASKABLE or v == REQUEST) and isinstance(k, str))
-            errs.append(f"{lab}: resolves deve essere il nome di un fatto o l'id di una voce della scheda: '{res}' non lo è "
-                        f"(dati aperti ammessi: {', '.join(askable) or 'nessuno'})")
-        elif targets[res] != REQUEST and targets[res] not in ASKABLE:
+            askable = sorted(k for k, v in targets.items() if (v in ASKABLE or v in (REQUEST, SECTION)) and isinstance(k, str))
+            errs.append(f"{lab}: resolves deve essere il nome di un fatto, di una sezione vuota o l'id di una voce della scheda: "
+                        f"'{res}' non lo è (dati aperti ammessi: {', '.join(askable) or 'nessuno'})")
+        elif targets[res] not in (REQUEST, SECTION) and targets[res] not in ASKABLE and not doc_request:
             errs.append(f"{lab}: resolves '{res}' ha stato {targets[res]}: la domanda riguarda un dato MANCANTE, DA_CONFERMARE, "
-                        "NON_VERIFICABILE o CONFLITTO_FONTI, un documento citato e non fornito o una fonte PROPOSTA")
+                        "NON_VERIFICABILE o CONFLITTO_FONTI, un documento citato e non fornito, una fonte PROPOSTA, una sezione "
+                        "vuota o (chiedendone il documento) una voce DICHIARATO senza riscontro testuale")
         elif res in resolved:
             errs.append(f"{lab}: una domanda per voce: '{res}' è già oggetto di un'altra domanda")
         resolved.add(res)
@@ -724,6 +821,27 @@ def check_questions(qs, targets, essentials, errs, doc=None):
     if len(resolved & set(open_essentials)) < need:
         errs.append(f"questions: {len(open_essentials)} dati essenziali aperti ({', '.join(open_essentials)}): "
                     f"servono almeno {need} domande che li risolvano")
+    if len(open_essentials) > MAX_QUESTIONS:
+        # Più essenziali aperti che domande: le domande vanno sui primi in ordine di priorità (l'ordine di `essentials`,
+        # scritto nella SKILL); i restanti si nominano in outcome_reason.
+        first, rest = open_essentials[:MAX_QUESTIONS], open_essentials[MAX_QUESTIONS:]
+        skipped = [k for k in first if k not in resolved]
+        if skipped and len(resolved & set(open_essentials)) >= need:
+            errs.append("questions: più dati essenziali aperti che domande: le domande vanno sui primi in ordine di priorità ("
+                        + ", ".join(first) + "); manca " + ", ".join(skipped))
+        reason = doc.get("outcome_reason") if isinstance(doc, dict) else None
+        unnamed = [k for k in rest if not essential_named(k, reason)]
+        if unnamed:
+            errs.append("outcome_reason: i dati essenziali aperti rimasti senza domanda si nominano nel motivo dell'esito ("
+                        + ", ".join(unnamed) + ")")
+
+
+def essential_named(key, text):
+    """True se `text` nomina il dato essenziale (la chiave o la radice della sua prima parola: «soggett», «categori»)."""
+    if not isinstance(text, str):
+        return False
+    stem = key.split("_")[0][:-1] if len(key.split("_")[0]) > 4 else key.split("_")[0]
+    return key in text or re.search(r"\b" + re.escape(stem), text, re.I) is not None
 
 
 def repo_skills(root):
@@ -802,6 +920,24 @@ def require_all_categories(cats, categories, errs):
     missing = sorted(set(categories) - set(cats))
     if missing:
         errs.append("fonti_da_consultare: la scheda operativa elenca tutte le categorie (mancano: " + ", ".join(missing) + ")")
+
+
+def check_blocked_sheet(doc, errs, *, blocked, registers, categories):
+    """Scheda bloccata (BLOCCATO_DA_DATI o BLOCCATO_DA_FONTI): le fonti da consultare si elencano comunque, una per
+    categoria (PROPOSTA se non incollate); i registri restano vuoti salvo le voci che l'utente ha già dichiarato o che si
+    leggono in un documento fornito: una voce MANCANTE o PROPOSTA aperta dalla skill è inventata e si rifiuta."""
+    if not blocked:
+        return
+    missing = sorted(set(categories) - set(sources_by_category(doc.get("fonti_da_consultare") or [])))
+    if missing:
+        errs.append("fonti_da_consultare: anche nella scheda bloccata le fonti si elencano per categoria, come PROPOSTA se non "
+                    "incollate (mancano: " + ", ".join(missing) + ")")
+    for coll in registers:
+        for i, it in enumerate(doc.get(coll) or [], 1):
+            st = it.get("status") if isinstance(it, dict) else None
+            if st in ("MANCANTE", "PROPOSTA"):
+                errs.append(f"{coll} {i}: voce {st} in una scheda bloccata: il registro resta vuoto salvo ciò che l'utente ha "
+                            "già dichiarato o che si legge in un documento fornito (la skill non apre voci)")
 
 
 def blocked_by(facts_status, essentials):
