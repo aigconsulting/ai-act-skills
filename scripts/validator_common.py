@@ -13,7 +13,8 @@ ad altri repo ammessi solo per nome e solo se la skill li elenca (`external` di 
 dipende da un fatto dichiarato, ammesso solo con quel fatto (require_rinvio_if); esito per una skill che non si
 applica a quanto dichiarato dall'utente (Stato membro diverso, ente non pubblico: `not_applicable` di
 decide_outcome, PARZIALE con elenchi operativi vuoti); date di eventi anche parziali o con ora (parse_when) e
-ordine della cronologia (check_chronology).
+ordine della cronologia (check_chronology); formule su a chi si applica un obbligo (DUTY_MERIT, da passare come
+extra_assertive).
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -131,6 +132,12 @@ MERIT = [
     # divieti
     r"\b(è|sono|risulta|risultano|sarebbe|sarebbero|appare|appaiono|non è|non sono)\s+(una\s+|un'\s*)?(pratic\w+\s+|funzionalit\w+\s+|uso\s+)?"
     r"(vietat|proibit|illecit|lecit|consentit|permess)\w*",
+]
+# Lotto 3 (facoltative, passate come extra_assertive): formule che dicono a chi o a che cosa si applica un obbligo.
+DUTY_MERIT = [
+    r"\b(obbligh\w*|obbligo|adempiment\w+|requisit\w+)\b[^.;?]{0,40}\b(si applica|si applicano|non si applica|non si applicano|"
+    r"scatta|scattano|vale|valgono|ricorre|ricorrono|grava|gravano|spetta|spettano|incombe|incombono)\b",
+    r"\b(siete|sei|è|sono|risulta|risultano|siamo)\s+(soggett\w+|sottopost\w+)\s+(a|al|ai|agli|all'|alla|alle)\b",
 ]
 # Domande all'utente: «deve/devono» ammessi solo con un verbo che chiede il perimetro della scheda («Quale sistema deve
 # coprire la scheda?», «Quale funzionalità deve essere considerata?»), mai se la domanda nomina obblighi, registrazioni,

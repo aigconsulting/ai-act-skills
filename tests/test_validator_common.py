@@ -455,6 +455,13 @@ class Batch3Helpers(unittest.TestCase):
         vc.check_chronology([{"d": "2026-11-03"}, {"d": "2026-10-30"}], "d", "evento", errs)
         self.assertTrue(any("ordine di data" in e for e in errs))
 
+    def test_duty_formulas(self):
+        for bad in ("l'obbligo di alfabetizzazione si applica a tutto il personale", "siete soggetti agli obblighi del deployer",
+                    "il requisito non si applica a questo sistema"):
+            self.assertTrue(vc.check_forbidden({"note": bad}, extra_assertive=vc.DUTY_MERIT), bad)
+        for ok in ("adempimento indicato dall'utente nel piano interno", "requisito descritto nella fonte incollata"):
+            self.assertEqual(vc.check_forbidden({"note": ok}, extra_assertive=vc.DUTY_MERIT), [], ok)
+
     def test_outcome_not_applicable(self):
         doc = {"questions": [], "voci": []}
         errs = []; vc.decide_outcome("PARZIALE", errs, blocked_data=None, blocked_fonti=None, blockers=[], doc=doc,

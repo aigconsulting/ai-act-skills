@@ -115,7 +115,7 @@ def check_adempimento(a, lab, by_id, docs, errs):
 
 def validate(doc, skills=None):
     """Restituisce l'elenco degli errori (vuoto = scheda valida)."""
-    errs = vc.check_forbidden(doc, extra_key_parts=EXTRA_KEYS, extra_text_checks=(deadlines_text,))
+    errs = vc.check_forbidden(doc, extra_key_parts=EXTRA_KEYS, extra_assertive=vc.DUTY_MERIT, extra_text_checks=(deadlines_text,))
     if not vc.check_header(doc, TOP_KEYS, LISTS, errs):
         return errs
     allowed_rinvii = (vc.repo_skills(ROOT) if skills is None else set(skills)) - {SELF}
