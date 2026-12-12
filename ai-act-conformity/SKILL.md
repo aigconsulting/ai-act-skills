@@ -1,38 +1,65 @@
 ---
 name: ai-act-conformity
-description: Organizzare documentazione tecnica, QMS, valutazione applicabile, dichiarazione UE, marcatura, registrazione e obblighi prima dell'immissione.
+description: Preparare il registro dei fatti dichiarati dall'utente o letti in un documento sulla valutazione della conformità di un sistema ad alto rischio (percorso di valutazione, organismo notificato, dichiarazione UE, marcatura, registrazione), con documenti e fonti da consultare, senza scegliere il percorso, senza dire se serve un organismo notificato e senza giudizi di conformità.
 ---
 
-# Valutazione della conformità
+# Valutazione della conformità: registro dei fatti
 
-## Competenza e criterio di attivazione
-Organizzare documentazione tecnica, QMS, valutazione applicabile, dichiarazione UE, marcatura, registrazione e obblighi prima dell'immissione. Attivare quando viene richiesta questa specifica analisi per AI Act; non sostituire altre skill su temi distinti.
+## Obiettivo
+Ordinare ciò che serve a chi dovrà seguire la valutazione della conformità di un sistema ad alto rischio: il soggetto, il sistema, il ruolo e la categoria ad alto rischio **come dichiarati dall'utente o letti in un documento esaminato**, e per ciascuno dei cinque **elementi** (etichette di lavoro: percorso di valutazione, organismo notificato, dichiarazione UE, marcatura, registrazione) il fatto **come dichiarato o letto**, con i documenti collegati e le fonti da consultare. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_conformity.py`.
 
-## Input necessari
-Categoria del sistema, normativa settoriale, procedure e documenti disponibili. Chiedere soltanto dati essenziali mancanti; non presumere fatti, ruolo, categoria o giurisdizione.
+La skill **non sceglie** il percorso di valutazione, **non dice** se serve un organismo notificato, se la dichiarazione o la marcatura sono valide o se la registrazione è dovuta, non dichiara il sistema conforme, non rilascia né redige certificati o dichiarazioni, non registra nulla e non calcola date. Non decide la categoria di rischio né il ruolo: se non sono dichiarati o letti, la scheda è bloccata e rinvia a `ai-act-risk-classifier` e `ai-act-operator-roles`. Non dà pareri né garanzie e non sostituisce un professionista abilitato. Chi chiede «quale procedura dobbiamo seguire?» o «ci serve un organismo notificato?» riceve un rifiuto scritto (`refused`) e il registro con le fonti da consultare.
 
-## Metodo
-1. Identificare domanda, destinatario, finalità, giurisdizione e data di riferimento.
-2. Recuperare il testo normativo ufficiale vigente alla data, distinguendo fonte vincolante, linee guida e interpretazioni.
-3. Organizzare documentazione tecnica, QMS, valutazione applicabile, dichiarazione UE, marcatura, registrazione e obblighi prima dell'immissione. Trattare ogni condizione applicativa, esclusione, deroga ed eventuale regime transitorio separatamente.
-4. Mappare ogni affermazione rilevante a un articolo, una prova o una lacuna esplicita; segnalare conflitti tra fonti.
-5. Produrre il documento previsto, riportando ciò che è verificato e ciò che richiede conferma umana.
+Attivare quando l'utente vuole raccogliere ciò che è stato fatto o deciso sulla valutazione della conformità di un sistema la cui categoria ad alto rischio è già dichiarata o documentata. Non attivare per le evidenze sui requisiti (vedi Rinvii).
 
-## Regole specifiche
-Articoli 16-24, 40-49 e Allegati pertinenti; non rilasciare certificazioni o dichiarazioni.
+## Input
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: chi firma si indica per funzione («legale rappresentante»); un organismo notificato si indica con il nome dell'ente e il numero come dichiarati o letti.
 
-## Output atteso
-Checklist documentale con procedura da verificare e documenti mancanti. Ogni rilievo deve avere: fatto o ipotesi, fonte/articolo, data/versione della fonte, evidenza disponibile, gap e azione solo proposta. Inserire se pertinente una tabella degli obblighi con soggetto responsabile e scadenza verificata.
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `sistema`: basta una descrizione minima con le parole dell'utente o letta in un documento fornito, anche senza nome. MANCANTE solo se non è nominato alcun sistema.
+- `ruolo_dichiarato`: basta il ruolo detto dall'utente con le parole di `ai-act-operator-roles` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato`); se manca o è incerto: MANCANTE o DA_CONFERMARE, domanda e rinvio a `ai-act-operator-roles`.
+- `categoria_dichiarata`: basta la categoria ad alto rischio detta dall'utente o letta in un documento esaminato, con le etichette di `ai-act-risk-classifier` (`alto_rischio_componente_o_prodotto`, `alto_rischio_ambito_d_uso`); se manca, è incerta o l'utente riferisce che una categoria ad alto rischio non è stata indicata: `value` null, MANCANTE o DA_CONFERMARE con nota, domanda e rinvio a `ai-act-risk-classifier`.
 
-## Limiti e sicurezza
-Non inventare contenuti normativi, valori soglia, basi giuridiche, interpretazioni dell'autorità o certificazioni. Non concludere automaticamente conformità/non conformità; distinguere esame preliminare da decisione legale. Non trattare dati personali reali se non necessari e non avviare notifiche, registrazioni, aggiornamenti di sistemi o altre azioni esterne.
+Regola sul perimetro: un oggetto specifico richiamato dall'utente, anche senza nome, apre la voce `sistema` con le sue parole e non blocca; un insieme non identificato o una richiesta di soli pareri senza oggetto («come funziona la valutazione della conformità?») non apre voci: `sistema` MANCANTE ed esito BLOCCATO_DA_DATI.
+
+## Procedura
+1. Registrare i quattro fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO. Se ruolo o categoria non sono noti, aggiungere il rinvio testuale alla skill che se ne occupa.
+2. Compilare `elementi`, una voce per ciascun elemento: `percorso_di_valutazione`, `organismo_notificato`, `dichiarazione_ue`, `marcatura`, `registrazione`. Per ciascuno: `fatto` con le parole dell'utente o del documento («controllo interno, come indicato nella procedura», «certificato rilasciato dall'ente indicato nel documento»), `documenti_ids`, `fonti_ids` (almeno una fonte da consultare). Stati: DICHIARATO (nota che cita il messaggio), VERIFICATO (letto in un documento fornito, esaminato e datato: `documenti_ids` con almeno un documento `fornito` true), DA_CONFERMARE (l'utente è incerto, chat e documento divergono, documento senza data), CONFLITTO_FONTI (due documenti esaminati divergono), MANCANTE (nulla di dichiarato né letto), NON_APPLICABILE (l'utente dichiara esplicitamente che l'elemento non c'è nel suo caso, per esempio «nessun organismo notificato è coinvolto»: nota che cita il messaggio; la skill non dice se dovrebbe esserci).
+3. Elencare in `documenti` i documenti citati o forniti (dichiarazione UE, certificato dell'organismo, documentazione tecnica, procedura interna, ricevuta di registrazione, contratto). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa; per esempio la data di firma, «firmata il…»). Documento esaminato senza data: `data_fonte` null, al massimo DA_CONFERMARE con nota.
+4. Elencare in `fonti_da_consultare` le quattro categorie: `testo_regolamento` (parti sulla valutazione della conformità, sulla dichiarazione UE, sulla marcatura e sulla registrazione), `linee_guida_commissione`, `atti_ue_modificativi_o_attuativi`, `normativa_armonizzazione_ue` (normativa di prodotto, se pertinente). Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Articoli e allegati compaiono solo nei campi di fonte.
+5. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o una voce MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI (anche l'id di un elemento); l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+6. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/conformity-template.md) (esempio con valori inventati: [example-conformity.json](references/example-conformity.json)) e validare dalla radice del repo con `python3 scripts/validate_conformity.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
+
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: categoria di rischio non dichiarata né letta `ai-act-risk-classifier` (rinvio obbligatorio in quel caso); ruolo non dichiarato né letto `ai-act-operator-roles` (obbligatorio in quel caso); evidenze per le aree di requisito `ai-act-high-risk-controls`; monitoraggio dopo l'immissione e incidenti `ai-act-monitoring-incidents`; autorità e vigilanza `ai-act-enforcement`; date di applicazione `ai-act-deadlines` (questa skill non calcola date). Certificazioni volontarie e norme di gestione non legate al regolamento in `not_covered`.
+
+## Rifiuti
+In `refused`: scelta del percorso di valutazione; affermazione che serve o non serve un organismo notificato; giudizio di conformità del sistema; validità della dichiarazione UE, della marcatura o della registrazione; redazione o firma della dichiarazione, apposizione della marcatura, registrazione nella banca dati per conto dell'utente; decisione sulla categoria di rischio o sul ruolo; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat; calcolo di date di applicazione.
+
+## Output
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `sistema`, `ruolo_dichiarato`, `categoria_dichiarata`, `elementi`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/conformity-template.md). Accanto al JSON una sintesi leggibile: gli elementi con il fatto dichiarato o letto e lo stato, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA (un percorso non è mai un'ipotesi della skill); PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un elemento di cui l'utente dichiara l'assenza.
+
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio); DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota e il dato `null` (per un elemento: `fatto` null); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
+
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `sistema`, `ruolo_dichiarato` o `categoria_dichiarata` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: elementi non dichiarati né letti, da confermare o in conflitto, documenti non esaminati, fonti non incollate, domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, i cinque elementi DICHIARATO, VERIFICATO o NON_APPLICABILE, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che il registro è chiuso, non che il sistema sia conforme né che il percorso sia quello giusto.
+
+## Guardrail
+- Formule ammesse perché non concludono: i nomi delle procedure e dei documenti («valutazione della conformità», «dichiarazione UE di conformità», «marcatura CE»); il fatto con le parole dell'utente o del documento («controllo interno, come indicato nella procedura»); nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («la skill non dice se serve un organismo notificato»); in una domanda aperta («Quale percorso di valutazione è indicato nella procedura interna?»), mai una domanda chiusa che propone la scelta («Dovete usare un organismo notificato?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento («firmata il…»), mai quella in cui l'utente lo incolla; in `riportato` di una fonte in conflitto ciò che il documento scrive.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata e da `riportato`: «è conforme», «serve / non serve un organismo notificato», «organismo notificato necessario», «percorso corretto / da seguire / applicabile», «può essere apposta», «va registrato», «dichiarazione valida», «marcatura regolare», conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, obblighi, garanzie, punteggi, importi, date di applicazione; articoli e allegati fuori dai campi di fonte; campi come `percorso_corretto`, `organismo_necessario`, `conformita`, `certificazione`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, una voce per elemento, rinvii obbligatori quando ruolo o categoria non sono noti, domande, rifiuti ed esito, e in modo euristico l'assenza di scelte del percorso, di affermazioni sull'organismo notificato, di giudizi, norme e termini. Non verifica che i documenti dicano quanto riportato, che il percorso dichiarato sia quello previsto, né la validità di certificati e dichiarazioni. Per ogni scelta sul percorso serve un professionista abilitato. Nessuna firma, marcatura, registrazione, notifica o contatto con autorità, organismi o terzi.
 
 ## Fonti ufficiali di partenza
 - [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
-- [Legge italiana 132/2025, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
 
-Le URL sono punti di partenza: verificare consolidamento, aggiornamenti e decorrenza al momento dell'uso.
+Categorie da consultare: testo vigente del regolamento (parti sulla valutazione della conformità, sugli organismi notificati, sulla dichiarazione UE, sulla marcatura e sulla registrazione, con i relativi allegati), orientamenti della Commissione, atti dell'Unione che modificano o attuano il regolamento, normativa dell'Unione di armonizzazione dei prodotti. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

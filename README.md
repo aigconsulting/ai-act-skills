@@ -13,7 +13,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md) | Pratiche vietate: registro delle funzionalità dichiarate con le fonti da consultare, senza giudicare se una pratica sia vietata né applicare eccezioni |
 | [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio: fatti pertinenti e classificazione solo dichiarata o letta per categoria, con le fonti da consultare, senza decidere classi, allegati o eccezioni |
 | [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md) | Requisiti dei sistemi ad alto rischio: mappa delle evidenze per area di requisito (esaminata, dichiarata, mancante), con categoria e ruolo solo dichiarati o letti, senza giudizi di conformità o adeguatezza, priorità o punteggi |
-| [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità |
+| [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità: registro dei fatti dichiarati o letti su percorso di valutazione, organismo notificato, dichiarazione UE, marcatura e registrazione, senza scegliere il percorso né dire se serve un organismo notificato |
 | [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli GPAI e rischio sistemico |
 | [`ai-act-transparency`](ai-act-transparency/SKILL.md) | Obblighi di trasparenza |
 | [`ai-act-fria`](ai-act-fria/SKILL.md) | Valutazione impatto sui diritti fondamentali |
@@ -92,6 +92,7 @@ Limiti: come per il lotto 1, i validatori controllano forma, stati, coerenza fra
 
 Validazione degli esempi, dalla radice del repo:
 - [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md): `python3 scripts/validate_high_risk_controls.py ai-act-high-risk-controls/references/example-high-risk-controls.json` ([casi di prova](ai-act-high-risk-controls/references/test-cases.md))
+- [`ai-act-conformity`](ai-act-conformity/SKILL.md): `python3 scripts/validate_conformity.py ai-act-conformity/references/example-conformity.json` ([casi di prova](ai-act-conformity/references/test-cases.md))
 
 ## Progetto e limiti
 
