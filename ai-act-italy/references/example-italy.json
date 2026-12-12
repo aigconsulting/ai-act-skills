@@ -1,0 +1,142 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sulla disciplina italiana dell'IA per gli ambiti indicati da uno studio professionale in Italia; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Studio Associato Pervinca (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "stato_membro": {
+    "value": "Italia",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "ambiti": [
+    {
+      "id": "a1",
+      "etichetta": "professioni_intellettuali",
+      "fatto": {
+        "value": "lo studio usa un assistente per la prima stesura di atti, rivisti dai professionisti",
+        "status": "DICHIARATO",
+        "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+        "examined": false,
+        "source_ref": null,
+        "data_fonte": null,
+        "fonti": []
+      },
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f2",
+        "f3"
+      ]
+    },
+    {
+      "id": "a2",
+      "etichetta": "lavoro",
+      "fatto": {
+        "value": "uno strumento ordina le candidature per i posti di praticante",
+        "status": "VERIFICATO",
+        "note": null,
+        "examined": true,
+        "source_ref": "regolamento interno incollato dall'utente, approvato il 2026-10-01 (esempio), punto 4",
+        "data_fonte": "2026-10-01",
+        "fonti": []
+      },
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f2",
+        "f3",
+        "f4"
+      ]
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "atto_interno",
+      "descrizione": "regolamento interno dello studio sull'uso degli strumenti di IA",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "regolamento interno incollato dall'utente, approvato il 2026-10-01 (esempio)",
+      "data_fonte": "2026-10-01",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti richiamate dalla legge nazionale (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "normativa_nazionale",
+      "descrizione": "legge nazionale sull'intelligenza artificiale e atti attuativi emanati, versione vigente",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulle professioni intellettuali e sul lavoro (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "Normattiva, testo vigente incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "normativa_di_settore",
+      "descrizione": "norme nazionali di settore sulle professioni e sul rapporto di lavoro pertinenti agli ambiti",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti pertinenti agli ambiti (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "Normattiva, testi di settore incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "indicazioni_autorita_nazionali",
+      "descrizione": "provvedimenti e indicazioni delle autorità nazionali, come individuate nelle fonti incollate",
+      "testo_incollato": true,
+      "riferimento_fonte": "indicazioni pertinenti all'ambito del lavoro (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito istituzionale, indicazioni incollate dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-enforcement",
+      "motivo": "le autorità da considerare si registrano nella skill sulla vigilanza, non in questa scheda"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}

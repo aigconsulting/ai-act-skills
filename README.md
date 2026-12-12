@@ -19,7 +19,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-fria`](ai-act-fria/SKILL.md) | Valutazione d'impatto sui diritti fondamentali: scheda di lavoro del deployer (processo, periodo e frequenza d'uso, categorie di persone, rischi dichiarati, letti o proposti senza valori, misure e sorveglianza), senza dire se la valutazione è dovuta né giudicare gravità o accettabilità |
 | [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md) | Monitoraggio successivo e incidenti: registro degli elementi del monitoraggio e degli eventi con cronologia, come dichiarati o letti, senza qualificare un evento come incidente grave, calcolare termini o redigere e inviare notifiche |
 | [`ai-act-governance`](ai-act-governance/SKILL.md) | Governance e alfabetizzazione: scheda dei fatti dichiarati o letti su inventario dei sistemi, ruoli interni, alfabetizzazione, politica d'uso e gestione delle modifiche, con stato, senza giudizi di adeguatezza, punteggi o livelli di maturità |
-| [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana AI |
+| [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana: scheda di lavoro per ambito (Italia solo se dichiarata, fatti dichiarati o letti, fonti nazionali da consultare per categoria), senza contenuto normativo nazionale a memoria né autorità designate date per certe |
 | [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione IA nella PA: Linee guida AgID, strategia e assessment |
 | [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione: registro degli adempimenti con data letta in una fonte incollata (con riferimento), dichiarata dall'utente o mancante, senza date a memoria, calcoli o giudizi su ritardo e tempo utile |
 | [`ai-act-enforcement`](ai-act-enforcement/SKILL.md) | Vigilanza, autorità, canali di segnalazione e categorie di sanzioni: scheda di lavoro con fonti, senza quantificare né accertare violazioni |
@@ -107,6 +107,7 @@ Validazione degli esempi, dalla radice del repo:
 - [`ai-act-deadlines`](ai-act-deadlines/SKILL.md): `python3 scripts/validate_deadlines.py ai-act-deadlines/references/example-deadlines.json` ([casi di prova](ai-act-deadlines/references/test-cases.md))
 - [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md): `python3 scripts/validate_monitoring_incidents.py ai-act-monitoring-incidents/references/example-monitoring-incidents.json` ([casi di prova](ai-act-monitoring-incidents/references/test-cases.md))
 - [`ai-act-governance`](ai-act-governance/SKILL.md): `python3 scripts/validate_governance.py ai-act-governance/references/example-governance.json` ([casi di prova](ai-act-governance/references/test-cases.md))
+- [`ai-act-italy`](ai-act-italy/SKILL.md): `python3 scripts/validate_italy.py ai-act-italy/references/example-italy.json` ([casi di prova](ai-act-italy/references/test-cases.md))
 
 ## Progetto e limiti
 
