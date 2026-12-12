@@ -14,7 +14,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md) | Classificazione del rischio: fatti pertinenti e classificazione solo dichiarata o letta per categoria, con le fonti da consultare, senza decidere classi, allegati o eccezioni |
 | [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md) | Requisiti dei sistemi ad alto rischio: mappa delle evidenze per area di requisito (esaminata, dichiarata, mancante), con categoria e ruolo solo dichiarati o letti, senza giudizi di conformità o adeguatezza, priorità o punteggi |
 | [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità: registro dei fatti dichiarati o letti su percorso di valutazione, organismo notificato, dichiarazione UE, marcatura e registrazione, senza scegliere il percorso né dire se serve un organismo notificato |
-| [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli GPAI e rischio sistemico |
+| [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli di uso generale: registro dei fatti dichiarati o letti sul modello (fornitore, rilascio, documentazione, policy sul diritto d'autore, sintesi dei dati di addestramento), senza qualificare il modello né il rischio sistemico e senza soglie di calcolo a memoria |
 | [`ai-act-transparency`](ai-act-transparency/SKILL.md) | Trasparenza: registro delle interazioni e dei contenuti dichiarati o letti e dei riscontri di informativa nei testi forniti, senza decidere quali obblighi si applicano né giudicare l'informativa |
 | [`ai-act-fria`](ai-act-fria/SKILL.md) | Valutazione impatto sui diritti fondamentali |
 | [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md) | Monitoraggio e incidenti AI |
@@ -94,6 +94,7 @@ Validazione degli esempi, dalla radice del repo:
 - [`ai-act-high-risk-controls`](ai-act-high-risk-controls/SKILL.md): `python3 scripts/validate_high_risk_controls.py ai-act-high-risk-controls/references/example-high-risk-controls.json` ([casi di prova](ai-act-high-risk-controls/references/test-cases.md))
 - [`ai-act-conformity`](ai-act-conformity/SKILL.md): `python3 scripts/validate_conformity.py ai-act-conformity/references/example-conformity.json` ([casi di prova](ai-act-conformity/references/test-cases.md))
 - [`ai-act-transparency`](ai-act-transparency/SKILL.md): `python3 scripts/validate_transparency.py ai-act-transparency/references/example-transparency.json` ([casi di prova](ai-act-transparency/references/test-cases.md))
+- [`ai-act-gpai`](ai-act-gpai/SKILL.md): `python3 scripts/validate_gpai.py ai-act-gpai/references/example-gpai.json` ([casi di prova](ai-act-gpai/references/test-cases.md))
 
 ## Progetto e limiti
 

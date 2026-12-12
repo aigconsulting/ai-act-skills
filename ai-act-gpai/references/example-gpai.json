@@ -1,0 +1,211 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Registro dei fatti dichiarati o letti su un modello linguistico sviluppato e distribuito dall'utente; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Orsa Labs S.r.l. (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "modello": {
+    "value": "modello linguistico Orsa-Testo per la generazione di testo in italiano, con pesi scaricabili (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "ruolo_dichiarato": {
+    "value": "fornitore_del_modello",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "fatti_modello": [
+    {
+      "id": "m1",
+      "elemento": "fornitore_del_modello",
+      "fatto": "Orsa Labs S.r.l., indicata come sviluppatore e distributore del modello",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "scheda del modello incollata dall'utente, versione pubblicata il 2026-09-30 (esempio), sezione 1",
+      "data_fonte": "2026-09-30",
+      "fonti": []
+    },
+    {
+      "id": "m2",
+      "elemento": "modalita_di_rilascio",
+      "fatto": "pesi scaricabili dal sito del soggetto con la licenza indicata nella scheda del modello; rilascio pubblico il 2026-09-30",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "scheda del modello incollata dall'utente, versione pubblicata il 2026-09-30 (esempio), sezione 2",
+      "data_fonte": "2026-09-30",
+      "fonti": []
+    },
+    {
+      "id": "m3",
+      "elemento": "documentazione_del_modello",
+      "fatto": "documentazione tecnica interna e informazioni per chi integra il modello, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f3"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "m4",
+      "elemento": "policy_sul_diritto_d_autore",
+      "fatto": "policy interna sul rispetto delle riserve dei titolari dei diritti nella raccolta dei dati",
+      "documenti_ids": [
+        "d2"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f3"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "policy sul diritto d'autore incollata dall'utente, approvata il 2026-08-01 (esempio), punto 3",
+      "data_fonte": "2026-08-01",
+      "fonti": []
+    },
+    {
+      "id": "m5",
+      "elemento": "sintesi_dei_dati_di_addestramento",
+      "fatto": "sintesi pubblicata sul sito del soggetto con il modello predisposto dalla Commissione, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f2",
+        "f4"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "scheda_del_modello",
+      "descrizione": "scheda pubblica del modello Orsa-Testo",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "scheda del modello incollata dall'utente, versione pubblicata il 2026-09-30 (esempio)",
+      "data_fonte": "2026-09-30",
+      "fonti": []
+    },
+    {
+      "id": "d2",
+      "categoria": "policy_diritto_d_autore",
+      "descrizione": "policy interna sul diritto d'autore per la raccolta dei dati",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "policy sul diritto d'autore incollata dall'utente, approvata il 2026-08-01 (esempio)",
+      "data_fonte": "2026-08-01",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale, parte sui modelli di uso generale",
+      "testo_incollato": true,
+      "riferimento_fonte": "parte sui modelli di uso generale (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "orientamenti della Commissione sui fornitori di modelli di uso generale e modello per la sintesi dei dati di addestramento",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezioni sui fornitori e sulla sintesi (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "codici_di_buone_pratiche",
+      "descrizione": "codice di buone pratiche per i modelli di uso generale",
+      "testo_incollato": true,
+      "riferimento_fonte": "capitoli sulla trasparenza e sul diritto d'autore (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, codice incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "atti dell'Unione che modificano o attuano il regolamento",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulle disposizioni modificate (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-transparency",
+      "motivo": "l'indicazione dei testi generati verso le persone si registra nella skill sulla trasparenza"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}
