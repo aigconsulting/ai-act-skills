@@ -1,0 +1,146 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda di lavoro sui ruoli dichiarati nella catena di fornitura di un assistente per la gestione dei reclami; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Ortensia Servizi Assicurativi S.p.A. (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "sistema": {
+    "value": "assistente che classifica i reclami dei clienti e propone una bozza di risposta agli operatori",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "attori": [
+    {
+      "id": "a1",
+      "attore": "la società richiedente",
+      "ruolo_dichiarato": "deployer",
+      "sviluppa": false,
+      "nome_o_marchio_proprio": false,
+      "usa_il_sistema": true,
+      "stabilito_ue": true,
+      "status": "DICHIARATO",
+      "note": "ruolo e fatti dichiarati nel messaggio dell'utente del 2026-12-11; la skill non li qualifica",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "a2",
+      "attore": "società che sviluppa l'assistente e lo concede in licenza",
+      "ruolo_dichiarato": "fornitore",
+      "sviluppa": true,
+      "nome_o_marchio_proprio": true,
+      "usa_il_sistema": false,
+      "stabilito_ue": true,
+      "status": "VERIFICATO",
+      "note": "ruolo e fatti letti nel contratto incollato; la skill non li qualifica",
+      "examined": true,
+      "source_ref": "contratto di licenza e fornitura incollato dall'utente, versione firmata il 2026-06-30 (esempio), premesse e sezione sulle parti",
+      "data_fonte": "2026-06-30",
+      "fonti": []
+    }
+  ],
+  "modifiche": [
+    {
+      "id": "m1",
+      "attore_id": null,
+      "descrizione": null,
+      "status": "NON_APPLICABILE",
+      "note": "l'utente dichiara nel messaggio del 2026-12-11 di non aver modificato l'assistente; la skill non lo deduce",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "contratto_di_fornitura",
+      "descrizione": "contratto di licenza e fornitura fra la società e lo sviluppatore",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "contratto di licenza e fornitura incollato dall'utente, versione firmata il 2026-06-30 (esempio)",
+      "data_fonte": "2026-06-30",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale, parti su definizioni e ruoli lungo la catena del valore",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulle definizioni e sulla catena del valore (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "orientamenti della Commissione sui ruoli degli operatori",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezioni sui ruoli (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "atti dell'Unione che modificano o attuano il regolamento",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulle disposizioni modificate (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "normativa_nazionale",
+      "descrizione": "normativa nazionale sull'intelligenza artificiale dello Stato in cui opera il soggetto",
+      "testo_incollato": true,
+      "riferimento_fonte": "disposizioni generali (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "Normattiva, legge nazionale incollata dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-risk-classifier",
+      "motivo": "la categoria del sistema, dichiarata o letta, si registra nella skill dedicata"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}
