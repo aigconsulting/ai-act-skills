@@ -84,6 +84,14 @@ Validazione degli esempi, dalla radice del repo:
 - [`ai-act-risk-classifier`](ai-act-risk-classifier/SKILL.md): `python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json` ([casi di prova](ai-act-risk-classifier/references/test-cases.md))
 - [`ai-act-prohibited-practices`](ai-act-prohibited-practices/SKILL.md): `python3 scripts/validate_prohibited_practices.py ai-act-prohibited-practices/references/example-prohibited-practices.json` ([casi di prova](ai-act-prohibited-practices/references/test-cases.md))
 
+## Requisiti, conformità, trasparenza e modelli di uso generale (pilota, lotto 2)
+
+Quattro skill con lo stesso impianto del lotto 1 e le stesse regole comuni (`scripts/validator_common.py`, esteso senza cambiare le regole del lotto 1): dati essenziali e che cosa basta per dichiararli, registri a voci fisse con etichette di lavoro, documenti citati o forniti, fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`), al massimo 3 domande, rinvii solo testuali e rifiuti scritti. Ruolo e categoria ad alto rischio compaiono solo come dichiarati dall'utente o letti in un documento esaminato, con le etichette di `ai-act-operator-roles` e `ai-act-risk-classifier`; se mancano, la scheda è bloccata e rinvia per nome a quelle skill. Nessun giudizio di conformità o adeguatezza, nessuna scelta del percorso di valutazione, nessuna decisione sugli obblighi di trasparenza, nessuna qualificazione di rischio sistemico né soglia di calcolo, nessun articolo o termine a memoria fuori dai campi di fonte, nessuna data di applicazione calcolata, nessun dato personale, nessun punteggio.
+
+Limiti: come per il lotto 1, i validatori controllano forma, stati, coerenza fra stato ed evidenza ed esito, e in modo euristico le formule di conclusione; non verificano che le fonti dicano quanto riportato né il merito giuridico. I casi di prova non sono ancora stati eseguiti con un agente isolato.
+
+Validazione degli esempi, dalla radice del repo:
+
 ## Progetto e limiti
 
 La [scheda obiettivo](https://github.com/aigconsulting/ai-act-skills/issues/1) documenta perimetro e criteri di accettazione. Sono ancora da implementare test automatici, un catalogo HTTP/versionato, casi di prova E2E, integrazioni applicative e review giuridica. La presenza del file SKILL.md non certifica il risultato prodotto da un agente.

@@ -1,4 +1,4 @@
-"""Regole comuni dei validatori del lotto 1, verificate su ciascuna skill a partire dal suo esempio:
+"""Regole comuni dei validatori dei lotti 1 e 2, verificate su ciascuna skill a partire dal suo esempio:
 per ogni regola un caso ammesso e uno rifiutato."""
 import copy, importlib.util, json, pathlib, subprocess, sys, unittest
 
@@ -11,10 +11,21 @@ SKILLS = {
     "ai-act-operator-roles": ("validate_operator_roles", "example-operator-roles.json"),
     "ai-act-risk-classifier": ("validate_risk_classifier", "example-risk-classifier.json"),
     "ai-act-prohibited-practices": ("validate_prohibited_practices", "example-prohibited-practices.json"),
+    # lotto 2
+    "ai-act-high-risk-controls": ("validate_high_risk_controls", "example-high-risk-controls.json"),
+    "ai-act-conformity": ("validate_conformity", "example-conformity.json"),
+    "ai-act-transparency": ("validate_transparency", "example-transparency.json"),
+    "ai-act-gpai": ("validate_gpai", "example-gpai.json"),
 }
-# Solo le skill del lotto già presenti nel repo (il modulo comune precede le skill nei commit).
+# Solo le skill dei lotti già presenti nel repo (il modulo comune precede le skill nei commit).
 SKILLS = {k: v for k, v in SKILLS.items() if (ROOT / k / "references" / v[1]).is_file()}
 NOTE = "dichiarato nel messaggio dell'utente del 2026-12-11"
+# Oggetto della scheda: il sistema, oppure il modello per ai-act-gpai.
+OBJECT = {"ai-act-gpai": "modello"}
+
+
+def obj(skill):
+    return OBJECT.get(skill, "sistema")
 
 
 def load(skill):
@@ -94,12 +105,12 @@ class Placeholders(Base):
 class Evidence(Base):
     def test_chat_declaration_never_verified(self):
         for skill, v, s in self.each():
-            s["sistema"]["status"] = "VERIFICATO"
+            s[obj(skill)]["status"] = "VERIFICATO"
             self.assertTrue(self.hit(v.validate(s), "VERIFICATO richiede una fonte esaminata"))
 
     def test_declared_needs_note(self):
         for skill, v, s in self.each():
-            s["sistema"]["note"] = None
+            s[obj(skill)]["note"] = None
             self.assertTrue(self.hit(v.validate(s), "DICHIARATO richiede una nota"))
 
     def test_undated_examined_document_max_da_confermare(self):
@@ -150,14 +161,14 @@ class Evidence(Base):
 
     def test_conflict_needs_two_examined_sources(self):
         for skill, v, s in self.each():
-            f = s["sistema"]
+            f = s[obj(skill)]
             f.update(value=None, status="CONFLITTO_FONTI", note="i due documenti descrivono il sistema in modo diverso",
                      fonti=[{"source_ref": "scheda A, versione del 2026-03-01", "examined": True, "data_fonte": "2026-03-01",
                              "riportato": "descrive un sistema"},
                             {"source_ref": "scheda B, versione del 2026-04-01", "examined": True, "data_fonte": "2026-04-01",
                              "riportato": "descrive un altro sistema"}])
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_FONTI", "descrizione del sistema in conflitto fra due documenti"
-            s["questions"] = [{"id": "q1", "text": "Quale dei due documenti descrive il sistema in uso?", "resolves": "sistema"}]
+            s["questions"] = [{"id": "q1", "text": "Quale dei due documenti descrive il sistema in uso?", "resolves": obj(skill)}]
             self.assertEqual(v.validate(s), [])
             f["fonti"] = f["fonti"][:1]
             self.assertTrue(self.hit(v.validate(s), "almeno due fonti documentali distinte"))
@@ -225,10 +236,10 @@ class Questions(Base):
 
     def test_essentials_first(self):
         for skill, v, s in self.each():
-            missing(s["sistema"]); fid = propose(s["fonti_da_consultare"][0])
+            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0])
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
             qs = [{"id": "q1", "text": "Puoi incollare il testo della fonte?", "resolves": fid},
-                  {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": "sistema"}]
+                  {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": obj(skill)}]
             s["questions"] = qs
             self.assertTrue(self.hit(v.validate(s), "priorità ai dati essenziali"))
             s["questions"] = list(reversed(qs))
@@ -236,11 +247,11 @@ class Questions(Base):
 
     def test_blocked_needs_questions_on_essentials(self):
         for skill, v, s in self.each():
-            missing(s["sistema"])
+            missing(s[obj(skill)])
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
             self.assertTrue(self.hit(v.validate(s), "servono almeno 1 domande"))
             partial(s, "il sistema non è descritto dall'utente")
-            s["questions"] = [{"id": "q1", "text": "Quale sistema deve coprire la scheda?", "resolves": "sistema"}]
+            s["questions"] = [{"id": "q1", "text": "Quale sistema deve coprire la scheda?", "resolves": obj(skill)}]
             self.assertTrue(self.hit(v.validate(s), "esito richiesto: BLOCCATO_DA_DATI"))
 
     def test_organizzazione_dell_utente_is_a_declared_subject(self):  # lezione 6
@@ -332,6 +343,59 @@ class AuxAndOutcome(Base):
             self.assertTrue(self.hit(v.validate(s), "deve essere null"))
             partial(s, "breve")
             self.assertTrue(self.hit(v.validate(s), "motivo reale"))
+
+
+class Batch2Helpers(unittest.TestCase):
+    """Aggiunte del lotto 2 al modulo comune: per ogni regola un caso ammesso e uno rifiutato."""
+
+    def test_allowed_names(self):
+        names = vc.CONFORMITY_NAMES
+        for ok in ("dichiarazione UE di conformità firmata dal fornitore", "percorso di valutazione della conformità indicato nel piano",
+                   "marcatura CE apposta sull'etichetta"):
+            self.assertEqual(vc.check_forbidden({"note": ok}, allowed_names=names), [], ok)
+            if "conformità" in ok:  # senza nomi ammessi la parola resta rifiutata
+                self.assertTrue(vc.check_forbidden({"note": ok}), ok)
+        for bad in ("il sistema è conforme", "siete conformi dopo la dichiarazione UE di conformità", "conformità raggiunta"):
+            self.assertTrue(vc.check_forbidden({"note": bad}, allowed_names=names), bad)
+
+    def test_skill_name_is_not_a_formula(self):
+        self.assertEqual(vc.check_forbidden({"rinvii": [{"skill": "ai-act-conformity", "motivo": "registro in ai-act-conformity"}]}), [])
+        self.assertTrue(vc.check_forbidden({"rinvii": [{"skill": "ai-act-conformity", "motivo": "il sistema è conforme"}]}))
+
+    def register(self, items, operational=True, docs=None):
+        errs = []
+        docs = {"d1": {"id": "d1", "fornito": True}, "d2": {"id": "d2", "fornito": False}} if docs is None else docs
+        vc.check_register(items, coll="voci", kind_key="tipo", kinds={"a", "b", "altro"}, text_key="fatto",
+                          by_id={"f1": {}}, docs=docs, errs=errs, operational=operational, repeatable=("altro",))
+        return errs
+
+    def item(self, i, k, **kw):
+        it = {"id": i, "tipo": k, "fatto": "fatto dichiarato", "documenti_ids": [], "fonti_ids": ["f1"], "status": "DICHIARATO",
+              "note": NOTE, "examined": False, "source_ref": None, "data_fonte": None, "fonti": []}
+        it.update(kw)
+        return it
+
+    def test_register_one_item_per_label(self):
+        self.assertEqual(self.register([self.item("v1", "a"), self.item("v2", "b"), self.item("v3", "altro"), self.item("v4", "altro")]), [])
+        self.assertTrue(any("duplicato" in e for e in self.register([self.item("v1", "a"), self.item("v2", "a"), self.item("v3", "b")])))
+        self.assertTrue(any("mancano: b" in e for e in self.register([self.item("v1", "a")])))
+        self.assertEqual(self.register([self.item("v1", "a")], operational=False), [])
+        self.assertTrue(any("non ammesso" in e for e in self.register([self.item("v1", "c")], operational=False)))
+
+    def test_register_examined_item_needs_provided_document(self):
+        ok = self.item("v1", "a", status="VERIFICATO", note=None, examined=True, source_ref="documento d1, punto 2",
+                       data_fonte="2026-10-01", documenti_ids=["d1"])
+        self.assertEqual(self.register([ok, self.item("v2", "b")]), [])
+        bad = dict(ok, documenti_ids=["d2"])
+        self.assertTrue(any("documento fornito" in e for e in self.register([bad, self.item("v2", "b")])))
+        self.assertTrue(any("non è l'id" in e for e in self.register([dict(ok, documenti_ids=["d9"]), self.item("v2", "b")])))
+
+    def test_require_rinvio(self):
+        errs = []
+        vc.require_rinvio({"rinvii": [{"skill": "ai-act-risk-classifier", "motivo": "x"}]}, "ai-act-risk-classifier", "categoria non nota", errs)
+        self.assertEqual(errs, [])
+        vc.require_rinvio({"rinvii": []}, "ai-act-risk-classifier", "categoria non nota", errs)
+        self.assertTrue(any("ai-act-risk-classifier" in e for e in errs))
 
 
 if __name__ == "__main__":
