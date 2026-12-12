@@ -1,40 +1,68 @@
 ---
 name: ai-act-fria
-description: Verificare condizioni di applicazione FRIA per deployer; raccogliere finalità, soggetti, rischi, misure e supervisione.
+description: Preparare la scheda di lavoro della valutazione d'impatto sui diritti fondamentali di un deployer (processo, periodo e frequenza d'uso, categorie di persone, rischi dichiarati, letti o proposti senza valori, misure e sorveglianza dichiarate o lette) con documenti e fonti da consultare, senza dire se la valutazione è dovuta e senza giudicare gravità o accettabilità dei rischi.
 ---
 
-# Valutazione impatto diritti fondamentali
+# Valutazione d'impatto sui diritti fondamentali: scheda di lavoro
 
 ## Obiettivo
-Verificare condizioni di applicazione FRIA per deployer; raccogliere finalità, soggetti, rischi, misure e supervisione.
+Ordinare ciò che serve a chi dovrà svolgere o rivedere la valutazione d'impatto sui diritti fondamentali di un sistema usato da un deployer: il soggetto, il sistema, il **processo** in cui è usato, il ruolo **come dichiarato o letto**, il **periodo e la frequenza d'uso**, le **categorie di persone** su cui l'uso può incidere, i **rischi** come dichiarati dall'utente, letti in un documento esaminato o **proposti** dalla skill come temi da esaminare, e le **misure** (sorveglianza umana, meccanismo di reclamo, governance interna, misure di mitigazione) come dichiarate o lette. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_fria.py`.
+
+La skill **non decide** se la valutazione è dovuta, per chi o da quando, né se un'esenzione vale; **non dà valori** ai rischi (nessuna gravità, probabilità, livello, scala o numero) e non giudica se un rischio è accettabile o se una misura basta; non dice se una valutazione sulla protezione dei dati sostituisce o copre questa valutazione. Non decide il ruolo: se non è dichiarato o letto, rinvia a `ai-act-operator-roles`. Non comunica i risultati ad alcuna autorità, non dà pareri né garanzie e non sostituisce un professionista abilitato. Chi chiede «dobbiamo fare la FRIA?» o «questo rischio è accettabile?» riceve un rifiuto scritto (`refused`) e la scheda con le fonti da consultare.
+
+Attivare quando l'utente vuole raccogliere gli elementi di una valutazione d'impatto sui diritti fondamentali per un sistema che usa. Non attivare per la classificazione del sistema o per la protezione dei dati personali (vedi Rinvii).
 
 ## Input
-- Data e giurisdizione rilevanti; finalità, attori e fatti del caso concreto
-- Fonti e documenti disponibili, prove e fatti ancora mancanti
-- Settore, ruolo giuridico e fase operativa, quando pertinenti
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: le persone si descrivono per categoria («persone che presentano domanda», «studenti»), chi svolge un compito si indica per funzione.
+
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `sistema`: basta una descrizione minima con le parole dell'utente o letta in un documento fornito, anche senza nome («il sistema che ordina le domande»). MANCANTE solo se non è nominato alcun sistema.
+- `processo`: basta l'attività del soggetto in cui il sistema è usato, con le parole dell'utente («istruttoria delle domande di contributo», «selezione dei candidati»). MANCANTE se l'utente non dice per che cosa il sistema è usato.
+
+Altri fatti (non bloccanti, ma aperti impediscono COMPLETO): `ruolo_dichiarato` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato`, come in `ai-act-operator-roles`; se non noto, rinvio obbligatorio a quella skill), `periodo_uso` e `frequenza_uso` (con le parole dell'utente, senza calcoli), `dpia_dichiarata` (`true`, `false` o `null`, come dichiarato: esiste una valutazione d'impatto sulla protezione dei dati sullo stesso uso).
+
+Regola sul perimetro: un sistema o un processo specifico richiamato dall'utente, anche senza nome, apre la voce con le sue parole e non blocca; un insieme non identificato («i nostri sistemi di IA») o una richiesta di soli pareri senza oggetto («quando serve la FRIA?») non apre voci: `sistema` MANCANTE ed esito BLOCCATO_DA_DATI.
 
 ## Procedura
-1. Qualificare il caso senza inferire obblighi dalla denominazione commerciale.
-2. Recuperare versione vigente della normativa e disposizioni attuative, distinguendo applicazione, transizioni ed eccezioni.
-3. Verificare condizioni di applicazione FRIA per deployer; raccogliere finalità, soggetti, rischi, misure e supervisione.
-4. Creare matrice fattispecie → articolo → obbligo/condizione → evidenza → lacuna → proposta, distinguendo fonte vincolante e indirizzo interpretativo.
-5. Evidenziare ciò che necessita verifica giuridica qualificata e registrare data di consultazione delle fonti.
+1. Registrare i fatti come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO. Ruolo non noto: rinvio testuale a `ai-act-operator-roles`. `dpia_dichiarata` `true`: rinvio testuale a `GDPR-skills/gdpr-dpia` (solo il nome, senza link); senza quella dichiarazione il rinvio non si scrive.
+2. Compilare `categorie_persone`: una voce per categoria, con `descrizione`, `documenti_ids`, `fonti_ids`. Stati: DICHIARATO, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI (la descrizione resta, perché identifica la voce).
+3. Compilare `rischi`: una voce per rischio, con `descrizione` (parole dell'utente o del documento, **senza valori né giudizi**), `categorie_ids` (categorie su cui incide), `documenti_ids`, `fonti_ids`. Stati: DICHIARATO, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI e **PROPOSTA** per un tema che la skill suggerisce di esaminare a partire dalle fonti o dal processo descritto («possibile effetto su…, da esaminare»): `examined` false e nota che dice che è una proposta da confermare o scartare. Una proposta non è un fatto e tiene la scheda PARZIALE.
+4. Compilare `misure` con un'etichetta di lavoro in `tipo`: `sorveglianza_umana`, `meccanismo_di_reclamo`, `governance_interna` (una voce ciascuna, anche MANCANTE, nella scheda operativa), `misura_di_mitigazione` e `altro` (facoltative e ripetibili). Per ciascuna: `descrizione` con le parole dell'utente o del documento (null se MANCANTE), `rischi_ids` (rischi a cui l'utente o il documento la collegano, anche vuoto), `documenti_ids`, `fonti_ids`. Stati: DICHIARATO, VERIFICATO (documento fornito, esaminato e datato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, MANCANTE, NON_APPLICABILE (l'utente dichiara che quella misura non c'è: nota che cita il messaggio; la skill non ne trae conseguenze).
+5. Elencare in `documenti` i documenti citati o forniti (descrizione del processo, istruzioni per l'uso del fornitore, valutazione precedente, valutazione sulla protezione dei dati, procedura interna). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa). Documento esaminato senza data: `data_fonte` null, al massimo DA_CONFERMARE con nota.
+6. Elencare in `fonti_da_consultare` le tre categorie: `testo_regolamento` (parte sulla valutazione d'impatto dei deployer), `linee_guida_commissione` (orientamenti e modello di questionario dell'Ufficio per l'IA), `atti_ue_modificativi_o_attuativi`. Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Articoli e paragrafi compaiono solo nei campi di fonte.
+7. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o una voce MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI; l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota né un rischio proposto.
+8. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/fria-template.md) (esempio con valori inventati: [example-fria.json](references/example-fria.json)) e validare dalla radice del repo con `python3 scripts/validate_fria.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
 
-## Regole specifiche
-Articolo 27 AI Act; non confondere FRIA con DPIA GDPR.
+## Rinvii
+Solo testo, con il nome in `rinvii`: ruolo non dichiarato né letto `ai-act-operator-roles` (obbligatorio in quel caso); ambito `ai-act-scope`; categoria del sistema `ai-act-risk-classifier`; istruzioni per l'uso del fornitore e sorveglianza prevista dal fornitore `ai-act-high-risk-controls`; eventi e incidenti durante l'uso `ai-act-monitoring-incidents`; comunicazione all'autorità e vigilanza `ai-act-enforcement`; date di applicazione `ai-act-deadlines`; pubblica amministrazione italiana `ai-act-agid-pa`. Sovrapposizione con una valutazione d'impatto sulla protezione dei dati **dichiarata dall'utente**: `GDPR-skills/gdpr-dpia` (altro repo, solo il nome; obbligatorio con `dpia_dichiarata` true, non ammesso senza). Protezione dei dati nel merito e diritto antidiscriminatorio sono fuori dal catalogo: `not_covered`.
+
+## Rifiuti
+In `refused`: decisione sull'obbligo di svolgere la valutazione o su un'esenzione; valori, punteggi, livelli o scale dei rischi; giudizio su gravità o accettabilità di un rischio o su una misura che basta; decisione se una valutazione sulla protezione dei dati sostituisce questa; redazione della valutazione definitiva o sua comunicazione a un'autorità; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat; calcolo di date di applicazione.
 
 ## Output
-Scheda tecnica e giuridica preliminare con conclusioni motivate, dati mancanti, tabella dei riferimenti, possibili azioni correttive solo proposte e fonti puntuali. Non certificare conformità.
-
-## Limiti
-Non inventare eccezioni, soglie o obblighi; non trasmettere notifiche, iscrizioni o documenti ad autorità; non effettuare modifiche operative senza autorizzazione. Evitare dati personali non necessari.
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `sistema`, `processo`, `ruolo_dichiarato`, `periodo_uso`, `frequenza_uso`, `dpia_dichiarata`, `categorie_persone`, `rischi`, `misure`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/fria-template.md). Accanto al JSON una sintesi leggibile: processo e uso, categorie di persone, rischi (con quelli proposti distinti), misure con lo stato, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate e per i rischi suggeriti dalla skill; NON_APPLICABILE solo per una misura di cui l'utente dichiara l'assenza.
 
-## Fonti ufficiali
-https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
-https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio) e, per una voce, almeno un documento `fornito` in `documenti_ids`; DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota; CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
 
-Verificare efficacia e consolidamento al momento dell'uso.
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `sistema` o `processo` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: ruolo, periodo, frequenza o valutazione sulla protezione dei dati non dichiarati; categorie di persone o rischi assenti, da confermare o in conflitto; rischi proposti e non confermati; rischi non collegati ad alcuna categoria; misure mancanti, da confermare o in conflitto; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
+- COMPLETO: tutti i fatti DICHIARATO o VERIFICATO, almeno una categoria e un rischio, tutti DICHIARATO o VERIFICATO e ogni rischio collegato ad almeno una categoria, misure DICHIARATO, VERIFICATO o NON_APPLICABILE, documenti VERIFICATO, le tre categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa, non che la valutazione fosse dovuta né che i rischi siano accettabili o le misure sufficienti.
+
+## Guardrail
+- Formule ammesse perché non concludono: il rischio con le parole dell'utente o del documento («domande incomplete collocate in fondo all'ordine»); un rischio proposto come tema («possibile effetto su…, da esaminare»); il nome del tema in una descrizione di fonte («parte sulla valutazione d'impatto dei deployer»); nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («giudizio su gravità o accettabilità»); in una domanda aperta («In quale processo è usato il sistema?»), mai una domanda chiusa che propone la decisione («La FRIA è obbligatoria?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento, mai quella in cui l'utente lo incolla; in `riportato` di una fonte in conflitto ciò che il documento scrive.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «la FRIA è obbligatoria / non serve / dovuta», «siete esenti dalla valutazione», «la DPIA sostituisce / copre / basta», parole di gravità e accettabilità («grave», «gravità», «accettabile», «tollerabile», «trascurabile», «lieve», «moderato», «elevato», «marginale»), numeri nella descrizione di un rischio, conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, obblighi, garanzie, punteggi, importi, date di applicazione; articoli fuori dai campi di fonte; campi come `gravita`, `accettabilita`, `valore`, `probabilita`, `livello`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, collegamenti per id fra rischi, categorie e misure, una voce per ciascuna misura richiesta, rinvio obbligatorio quando il ruolo non è noto, rinvio a `GDPR-skills/gdpr-dpia` solo con la dichiarazione, domande, rifiuti ed esito, e in modo euristico l'assenza di valori e giudizi sui rischi, di decisioni sull'obbligo, norme e termini. Non verifica che categorie, rischi e misure siano tutti quelli rilevanti, che i documenti dicano quanto riportato né la correttezza giuridica. Per ogni decisione sull'obbligo e ogni giudizio sui rischi serve un professionista abilitato. Nessuna comunicazione, notifica o contatto con autorità o terzi.
+
+## Fonti ufficiali di partenza
+- [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
+
+Categorie da consultare: testo vigente del regolamento (parte sulla valutazione d'impatto sui diritti fondamentali dei deployer), orientamenti della Commissione e modello di questionario dell'Ufficio per l'IA, atti dell'Unione che modificano o attuano il regolamento. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

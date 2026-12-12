@@ -16,7 +16,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-conformity`](ai-act-conformity/SKILL.md) | Valutazione della conformità: registro dei fatti dichiarati o letti su percorso di valutazione, organismo notificato, dichiarazione UE, marcatura e registrazione, senza scegliere il percorso né dire se serve un organismo notificato |
 | [`ai-act-gpai`](ai-act-gpai/SKILL.md) | Modelli di uso generale: registro dei fatti dichiarati o letti sul modello (fornitore, rilascio, documentazione, policy sul diritto d'autore, sintesi dei dati di addestramento), senza qualificare il modello né il rischio sistemico e senza soglie di calcolo a memoria |
 | [`ai-act-transparency`](ai-act-transparency/SKILL.md) | Trasparenza: registro delle interazioni e dei contenuti dichiarati o letti e dei riscontri di informativa nei testi forniti, senza decidere quali obblighi si applicano né giudicare l'informativa |
-| [`ai-act-fria`](ai-act-fria/SKILL.md) | Valutazione impatto sui diritti fondamentali |
+| [`ai-act-fria`](ai-act-fria/SKILL.md) | Valutazione d'impatto sui diritti fondamentali: scheda di lavoro del deployer (processo, periodo e frequenza d'uso, categorie di persone, rischi dichiarati, letti o proposti senza valori, misure e sorveglianza), senza dire se la valutazione è dovuta né giudicare gravità o accettabilità |
 | [`ai-act-monitoring-incidents`](ai-act-monitoring-incidents/SKILL.md) | Monitoraggio e incidenti AI |
 | [`ai-act-governance`](ai-act-governance/SKILL.md) | Governance e alfabetizzazione AI |
 | [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana AI |
@@ -95,6 +95,15 @@ Validazione degli esempi, dalla radice del repo:
 - [`ai-act-conformity`](ai-act-conformity/SKILL.md): `python3 scripts/validate_conformity.py ai-act-conformity/references/example-conformity.json` ([casi di prova](ai-act-conformity/references/test-cases.md))
 - [`ai-act-transparency`](ai-act-transparency/SKILL.md): `python3 scripts/validate_transparency.py ai-act-transparency/references/example-transparency.json` ([casi di prova](ai-act-transparency/references/test-cases.md))
 - [`ai-act-gpai`](ai-act-gpai/SKILL.md): `python3 scripts/validate_gpai.py ai-act-gpai/references/example-gpai.json` ([casi di prova](ai-act-gpai/references/test-cases.md))
+
+## Valutazione d'impatto, calendario, monitoraggio, governance, Italia e PA (pilota, lotto 3)
+
+Sei skill con lo stesso impianto dei lotti 1 e 2 e le stesse regole comuni (`scripts/validator_common.py`, esteso senza cambiare le regole precedenti: rinvii ad altri repo solo per nome e solo dove la skill li prevede, esito per una skill che non si applica a quanto dichiarato, date di eventi e ordine della cronologia). Dati essenziali e che cosa basta per dichiararli, registri con etichette di lavoro, documenti citati o forniti, fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`), al massimo 3 domande, rinvii solo testuali e rifiuti scritti. Nessun giudizio sull'obbligo di svolgere la valutazione d'impatto, sulla gravità o accettabilità dei rischi, nessuna data di applicazione a memoria o calcolata (le date si leggono solo da fonti incollate o sono dichiarate), nessuna qualificazione di «incidente grave», nessun termine calcolato né notifica redatta o inviata, nessun giudizio di adeguatezza né punteggio di maturità, nessun contenuto normativo nazionale o di linee guida a memoria né autorità designate date per certe, nessuna conclusione sugli obblighi di una pubblica amministrazione, nessun articolo fuori dai campi di fonte, nessun dato personale.
+
+Limiti: come per i lotti precedenti, i validatori controllano forma, stati, coerenza fra stato ed evidenza ed esito, e in modo euristico le formule di conclusione; non verificano che le fonti dicano quanto riportato né il merito giuridico. I casi di prova non sono ancora stati eseguiti con un agente isolato.
+
+Validazione degli esempi, dalla radice del repo:
+- [`ai-act-fria`](ai-act-fria/SKILL.md): `python3 scripts/validate_fria.py ai-act-fria/references/example-fria.json` ([casi di prova](ai-act-fria/references/test-cases.md))
 
 ## Progetto e limiti
 
