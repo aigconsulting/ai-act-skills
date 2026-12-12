@@ -27,7 +27,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_gpai.py scheda.
 ## `fatti_modello[]`
 `id`, `elemento`, `fatto` (testo o `null`), `documenti_ids`, `fonti_ids`, più i campi di stato e fonte. Stati: quelli del fatto più NON_APPLICABILE.
 - `elemento` (etichette di lavoro): `fornitore_del_modello`, `modalita_di_rilascio`, `documentazione_del_modello`, `policy_sul_diritto_d_autore`, `sintesi_dei_dati_di_addestramento`, `altro`. Nella scheda operativa (esito non BLOCCATO_*) una voce per ciascun elemento tranne `altro` (facoltativo e ripetibile); gli altri elementi non si ripetono.
-- `fatto`: ciò che l'utente dichiara o che si legge nel documento, con le sue parole; mai una qualificazione del modello, una soglia o un valore di calcolo. `null` con MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
+- `fatto`: ciò che l'utente dichiara o che si legge nel documento, con le sue parole; mai una qualificazione del modello, una soglia o un valore di calcolo. Un valore di calcolo dichiarato dall'utente non si registra: la richiesta va in `refused` (`request` può citarlo, `reason` dice «il valore riferito non è registrato nella scheda»). `null` con MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
 - VERIFICATO: `examined` true, `source_ref` (punto preciso), `data_fonte` completa, `documenti_ids` con almeno un documento `fornito` true. DICHIARATO: nota che cita il messaggio; un documento citato e non fornito può stare in `documenti_ids`.
 - NON_APPLICABILE: l'utente dichiara che il fatto non c'è nel suo caso; nota che cita il messaggio. La skill non ne trae conseguenze.
 - `documenti_ids`: id di `documenti` (anche vuoto). `fonti_ids`: almeno un id di `fonti_da_consultare`.
