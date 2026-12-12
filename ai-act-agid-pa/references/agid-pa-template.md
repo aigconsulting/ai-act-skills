@@ -19,7 +19,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_agid_pa.py sche
 `value`, `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Stati: VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI.
 - DICHIARATO: `examined` false, `data_fonte` null, nota che cita il messaggio e la data. Mai VERIFICATO da una dichiarazione in chat.
 - VERIFICATO: `examined` true, `source_ref`, `data_fonte` completa (data del documento, non del messaggio).
-- MANCANTE: `value` null. DA_CONFERMARE, NON_VERIFICABILE: `value` null e nota. CONFLITTO_FONTI: `value` null, nota, `fonti` con almeno due voci distinte.
+- MANCANTE: `value` null. DA_CONFERMARE, NON_VERIFICABILE: `value` null e nota. CONFLITTO_FONTI: `value` null, nota, `fonti` con almeno due voci distinte. La voce in conflitto ha `data_fonte` null (`source_ref` facoltativo): le date stanno nelle `fonti`, ciascuna con la sua.
 - `pubblica_amministrazione_italiana` dichiarato `false`: la skill non si applica (PARZIALE, `fatti_pa`, `fonti_da_consultare`, `questions` vuoti).
 
 ## `fatti_pa[]`
@@ -36,7 +36,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_agid_pa.py sche
 ## `fonti_da_consultare[]`
 Categorie: `linee_guida_agid_adozione`, `linee_guida_agid_sviluppo_e_acquisto`, `testo_regolamento`, `normativa_nazionale` (anche più voci per categoria). Campi: `id`, `categoria`, `descrizione` (senza contenuto, stato, versione, paragrafi o pagine), `testo_incollato`, `riferimento_fonte`, più i campi di stato e fonte. Stati: PROPOSTA, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
 - Testo non incollato (anche se scaricato o consultato dall'utente): `testo_incollato` false, `examined` false, PROPOSTA, `riferimento_fonte` null.
-- Testo incollato: `testo_incollato` true, `examined` true, `source_ref`, `data_fonte`; VERIFICATO con `riferimento_fonte` (qui, e solo nei campi di fonte, paragrafi, pagine, modalità prescrittive e stato compaiono come nel testo).
+- Testo incollato: `testo_incollato` true, `examined` true, `source_ref`, `data_fonte`; VERIFICATO con `riferimento_fonte`; due versioni incollate che divergono: CONFLITTO_FONTI con `data_fonte` e `riferimento_fonte` null e le due versioni, ciascuna con la sua data, in `fonti` (qui, e solo nei campi di fonte, paragrafi, pagine, modalità prescrittive e stato compaiono come nel testo).
 - Nella scheda operativa compaiono tutte e quattro le categorie.
 
 ## Domande, rinvii, rifiuti

@@ -16,6 +16,9 @@ decide_outcome, PARZIALE con elenchi operativi vuoti); date di eventi anche parz
 ordine della cronologia (check_chronology); formule su a chi si applica un obbligo (DUTY_MERIT, da passare come
 extra_assertive).
 
+Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLITTO_FONTI con data_fonte null (le date
+stanno nelle fonti in conflitto).
+
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
 pratiche; nomi di procedure e documenti ammessi come nomi (`allowed_names` di check_forbidden, per esempio
@@ -412,7 +415,12 @@ def check_meta(o, label, errs, allowed, has_value, *, value_needs_value=True):
         elif kind == "partial" and st != "DA_CONFERMARE":
             errs.append(f"{label}: data_fonte parziale ({df}): VERIFICATO richiede la data completa AAAA-MM-GG; "
                         "con data parziale lo stato massimo è DA_CONFERMARE con nota")
-    if ex:
+    if st == "CONFLITTO_FONTI":
+        # Voce in conflitto: nessuna data propria; ciascun documento in conflitto porta la sua in fonti[].data_fonte.
+        if df is not None:
+            errs.append(f"{label}: CONFLITTO_FONTI ha data_fonte null: le date stanno nelle fonti in conflitto (fonti[].data_fonte), "
+                        "ciascuna con la sua; la voce non sceglie una data")
+    elif ex:
         undated_ok = df is None and st in ("DA_CONFERMARE", "NON_VERIFICABILE")
         if o.get("source_ref") is None or (df is None and not undated_ok):
             errs.append(f"{label}: fonte esaminata richiede source_ref e data_fonte (un documento esaminato senza data ha data_fonte null "
