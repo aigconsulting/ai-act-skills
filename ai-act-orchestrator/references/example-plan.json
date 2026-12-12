@@ -1,69 +1,78 @@
 {
   "schema_version": 1,
-  "request_summary": "Un'azienda di Milano valuta un software di selezione dei CV con IA acquistato da un fornitore extra-UE e chiede cosa deve fare per l'AI Act e con quali scadenze.",
+  "request_summary": "Un'azienda con sede a Milano dichiara di usare un software con IA, acquistato da un fornitore extra-UE, per ordinare i CV dei candidati alle proprie selezioni e chiede cosa deve fare per l'AI Act e con quali scadenze.",
   "outcome": "PARZIALE",
-  "outcome_reason": "Ambito e pratiche vietate si possono avviare con i dati forniti; ruolo, classificazione e scadenze attendono la risposta sulle modifiche e sul marchio del software.",
+  "outcome_reason": "Divieti, ruoli, classificazione e scadenze si possono avviare con i dati essenziali dichiarati; la scheda sull'ambito attende dove il software è usato, perché la sola sede a Milano è un indizio.",
   "steps": [
     {
       "id": "S1",
       "order": 1,
       "skill": "ai-act-scope",
-      "reason": "Serve stabilire se il software e il suo uso nell'UE ricadono nel Regolamento prima di ogni altra analisi.",
-      "ready": true,
+      "reason": "Serve raccogliere i fatti sull'ambito (soggetto, sistema, mercato) prima delle altre schede, come ordine preferibile.",
+      "ready": false,
       "prerequisites": [
-        {"item": "Descrizione del software e finalità di selezione dei CV", "skill": null, "status": "DICHIARATO", "note": "Fornita dall'utente nel messaggio"},
-        {"item": "Luogo di utilizzo del sistema (sede a Milano)", "skill": null, "status": "DICHIARATO", "note": null}
+        {"item": "Soggetto: organizzazione dell'utente", "skill": null, "status": "DICHIARATO", "note": "L'utente parla in prima persona nel messaggio"},
+        {"item": "Sistema: software che ordina i CV dei candidati", "skill": null, "status": "DICHIARATO", "note": "Descritto con le parole dell'utente"},
+        {"item": "Mercato: dove il software è usato", "skill": null, "status": "DA_CONFERMARE", "note": "La sede a Milano è solo un indizio del luogo d'uso"}
       ],
-      "waits_for": []
+      "waits_for": ["Q1"]
     },
     {
       "id": "S2",
       "order": 2,
       "skill": "ai-act-prohibited-practices",
-      "reason": "La selezione del personale con IA va controllata rispetto ai divieti dell'articolo 5 per finalità e contesto.",
+      "reason": "La valutazione dei candidati con IA va registrata come funzionalità da confrontare con le fonti sui divieti.",
       "ready": true,
       "prerequisites": [
-        {"item": "Finalità, dati trattati e contesto di utilizzo", "skill": null, "status": "DICHIARATO", "note": "Descritti in modo sintetico dall'utente"}
+        {"item": "Soggetto e sistema come in S1", "skill": null, "status": "DICHIARATO", "note": "Dichiarati nel messaggio"},
+        {"item": "Finalità: ordinare i CV per le selezioni", "skill": null, "status": "DICHIARATO", "note": "Con le parole dell'utente"},
+        {"item": "Contesto d'uso: selezioni del personale, sui candidati", "skill": null, "status": "DICHIARATO", "note": "Con le parole dell'utente"}
       ],
-      "waits_for": []
+      "waits_for": [],
+      "note": "Pronto; la scheda sull'ambito (S1), consigliata prima, attende la risposta a Q1."
     },
     {
       "id": "S3",
       "order": 3,
       "skill": "ai-act-operator-roles",
-      "reason": "Occorre qualificare il ruolo dell'azienda nella catena di fornitura prima di classificare o elencare obblighi.",
-      "ready": false,
+      "reason": "Occorre registrare i ruoli dichiarati nella catena tra l'azienda e il fornitore extra-UE, senza qualificarli.",
+      "ready": true,
       "prerequisites": [
-        {"item": "Eventuali modifiche sostanziali o marchio proprio sul software", "skill": null, "status": "MANCANTE", "note": "Non indicato nel messaggio"}
+        {"item": "Soggetto e sistema come in S1", "skill": null, "status": "DICHIARATO", "note": "Dichiarati nel messaggio"}
       ],
-      "waits_for": ["Q1"]
+      "waits_for": [],
+      "note": "Pronto; la scheda sull'ambito (S1), consigliata prima, attende la risposta a Q1."
     },
     {
       "id": "S4",
       "order": 4,
       "skill": "ai-act-risk-classifier",
-      "reason": "La categoria di rischio determina quali obblighi si applicano e va stabilita dalla skill dedicata dopo ambito e ruolo.",
-      "ready": false,
+      "reason": "La categoria va registrata come dichiarata o letta, con finalità prevista e settore, prima di ogni passo sugli obblighi.",
+      "ready": true,
       "prerequisites": [
-        {"item": "Ruolo dell'azienda qualificato", "skill": "ai-act-operator-roles", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S3"}
+        {"item": "Finalità prevista: ordinare i CV per i colloqui", "skill": null, "status": "DICHIARATO", "note": "Con le parole dell'utente"},
+        {"item": "Settore d'uso: selezione del personale", "skill": null, "status": "DICHIARATO", "note": "Con le parole dell'utente"}
       ],
-      "waits_for": ["Q1"]
+      "waits_for": [],
+      "note": "Pronto; la scheda sull'ambito (S1), consigliata prima, attende la risposta a Q1."
     },
     {
       "id": "S5",
       "order": 5,
       "skill": "ai-act-deadlines",
-      "reason": "Le date di applicazione dipendono dalla categoria del sistema, quindi vanno verificate alla fine del percorso.",
-      "ready": false,
+      "reason": "Il registro degli adempimenti con le date lette nelle fonti incollate si compila alla fine del percorso.",
+      "ready": true,
       "prerequisites": [
-        {"item": "Categoria del sistema nota", "skill": null, "status": "MANCANTE", "note": "Le scadenze dipendono dalla categoria; l'esito del passo S4 non c'è ancora"},
-        {"item": "Esito della classificazione del rischio", "skill": "ai-act-risk-classifier", "status": "DA_CONFERMARE", "note": "Dipende dall'esito del passo S4"}
+        {"item": "Soggetto: organizzazione dell'utente", "skill": null, "status": "DICHIARATO", "note": "L'utente parla in prima persona nel messaggio"},
+        {"item": "Perimetro: il software che ordina i CV", "skill": null, "status": "DICHIARATO", "note": "Con le parole dell'utente"},
+        {"item": "Categoria dichiarata del sistema", "skill": "ai-act-risk-classifier", "status": "MANCANTE", "note": "Dato non bloccante: la registra il passo S4"}
       ],
-      "waits_for": ["Q1"]
+      "waits_for": [],
+      "note": "Pronto; la scheda sull'ambito (S1) attende Q1 e la categoria non è ancora dichiarata (passo S4)."
     }
   ],
   "questions": [
-    {"id": "Q1", "text": "L'azienda ha modificato il software o lo usa con un proprio marchio, oppure lo utilizza così come fornito?"}
+    {"id": "Q1", "text": "In quali sedi o Paesi il software viene usato per le selezioni?"}
   ],
   "not_covered": [],
   "referrals": [

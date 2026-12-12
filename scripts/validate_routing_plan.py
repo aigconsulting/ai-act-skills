@@ -3,8 +3,10 @@
 
 Uso (dalla radice del repo): python3 scripts/validate_routing_plan.py piano.json
 
-Controlla coerenza e tracciabilità del piano, non la correttezza dell'instradamento
-né il merito giuridico: vedi la sezione «Orchestratore» del README per i limiti.
+Controlla coerenza e tracciabilità del piano e la coerenza della mappa di instradamento
+con le SKILL (dati bloccanti = dati essenziali dichiarati da ciascuna SKILL, tabella uguale
+al blocco JSON), non la correttezza dell'instradamento né il merito giuridico: vedi la
+sezione «Orchestratore» del README per i limiti.
 """
 import json
 import pathlib
@@ -64,13 +66,17 @@ def repo_skills(root=ROOT):
     )
 
 
-def load_routing_map(root=ROOT):
+def _load_map_block(root=ROOT):
     path = pathlib.Path(root) / MAP_PATH
     text = path.read_text(encoding="utf-8")
     m = re.search(r"```json routing-map\n(.*?)\n```", text, re.DOTALL)
     if not m:
         raise ValueError(f"{MAP_PATH}: blocco 'json routing-map' assente")
-    data = json.loads(m.group(1))
+    return text, json.loads(m.group(1))
+
+
+def load_routing_map(root=ROOT):
+    _, data = _load_map_block(root)
     skills = data.get("skills")
     if not isinstance(skills, dict):
         raise ValueError(f"{MAP_PATH}: chiave 'skills' assente")
@@ -78,25 +84,41 @@ def load_routing_map(root=ROOT):
 
 
 def load_referral_repos(root=ROOT):
-    """Repo di rinvio dichiarati nella mappa: {nome repo: [nomi di skill verificati, di norma vuoto]}."""
-    path = pathlib.Path(root) / MAP_PATH
-    text = path.read_text(encoding="utf-8")
-    m = re.search(r"```json routing-map\n(.*?)\n```", text, re.DOTALL)
-    if not m:
-        raise ValueError(f"{MAP_PATH}: blocco 'json routing-map' assente")
-    repos = json.loads(m.group(1)).get("referral_repos")
+    """Repo di rinvio dichiarati nella mappa: {nome repo: [nomi di skill dichiarati dalle SKILL, di norma vuoto]}."""
+    _, data = _load_map_block(root)
+    repos = data.get("referral_repos")
     if not isinstance(repos, dict) or not repos:
         raise ValueError(f"{MAP_PATH}: chiave 'referral_repos' assente o vuota")
     return repos
 
 
-def check_referral_repos(repos):
+def load_map_text(root=ROOT):
+    return _load_map_block(root)[0]
+
+
+def _skill_texts(root=ROOT):
+    """Testo delle SKILL di analisi del repo: {nome: testo}."""
+    return {
+        p.parent.name: p.read_text(encoding="utf-8")
+        for p in sorted(pathlib.Path(root).glob("*/SKILL.md")) if p.parent.name != ORCHESTRATOR
+    }
+
+
+def check_referral_repos(repos, root=ROOT):
     errs = []
+    texts = None
     for name, skills in repos.items():
         if not isinstance(skills, list) or not all(isinstance(x, str) for x in skills):
             errs.append(f"mappa: referral_repos.{name} deve essere un elenco di nomi di skill (anche vuoto)")
+            skills = []
         if name == THIS_REPO:
             errs.append(f"mappa: referral_repos non può contenere il repo corrente '{name}'")
+        for sk in skills:
+            # il nome di una skill di un altro repo è ammesso solo se una SKILL di questo repo lo dichiara
+            if texts is None:
+                texts = _skill_texts(root)
+            if not any(f"{name}/{sk}" in t for t in texts.values()):
+                errs.append(f"mappa: referral_repos.{name} elenca '{sk}', che nessuna SKILL del repo dichiara come '{name}/{sk}'")
     return errs
 
 
@@ -132,6 +154,94 @@ def check_map(routing, root=ROOT):
 
     for n in routing:
         visit(n, [])
+    return errs
+
+
+MAP_KEYS = {"requires", "recommends", "blocking_data", "non_blocking_data", "companions"}
+ESSENTIALS = re.compile(r"Dati essenziali e che cosa basta per dichiararli:\n((?:- .*\n)+)")
+
+
+def skill_essentials(text):
+    """Chiavi dei dati essenziali dichiarati da una SKILL, nell'ordine; None se la SKILL non ha la sezione."""
+    m = ESSENTIALS.search(text)
+    if not m:
+        return None
+    return re.findall(r"^- `([a-z_]+)`:", m.group(1), re.MULTILINE)
+
+
+def _str_list(x, allow_empty=True):
+    return isinstance(x, list) and all(isinstance(v, str) and v.strip() for v in x) and (allow_empty or bool(x))
+
+
+def check_map_data(routing, root=ROOT):
+    """Dati bloccanti e non bloccanti della mappa coerenti con le SKILL; passi compagni ben formati."""
+    errs = []
+    texts = _skill_texts(root)
+    for name, rule in routing.items():
+        if not isinstance(rule, dict):
+            errs.append(f"mappa: {name} deve essere un oggetto"); continue
+        extra = set(rule) - MAP_KEYS
+        if extra:
+            errs.append(f"mappa: {name} ha chiavi non previste {sorted(extra)}")
+        blocking, non_blocking = rule.get("blocking_data"), rule.get("non_blocking_data", [])
+        if not _str_list(blocking, allow_empty=False):
+            errs.append(f"mappa: {name}.blocking_data deve elencare almeno un dato bloccante"); blocking = []
+        if not _str_list(non_blocking):
+            errs.append(f"mappa: {name}.non_blocking_data deve essere un elenco di nomi (anche vuoto)"); non_blocking = []
+        for k in sorted(set(blocking) & set(non_blocking)):
+            errs.append(f"mappa: {name} elenca '{k}' sia bloccante sia non bloccante")
+        text = texts.get(name)
+        if text is not None:
+            ess = skill_essentials(text)
+            if ess is not None and blocking != ess:
+                errs.append(f"mappa: {name}.blocking_data {blocking} diverso dai dati essenziali della SKILL {ess} (bloccanti = essenziali)")
+            for k in blocking + non_blocking:
+                if f"`{k}`" not in text:
+                    errs.append(f"mappa: {name} cita il dato '{k}', che la SKILL non nomina")
+        comps = rule.get("companions", [])
+        if not isinstance(comps, list):
+            errs.append(f"mappa: {name}.companions deve essere un elenco"); comps = []
+        for c in comps:
+            if not isinstance(c, dict) or set(c) != {"skill", "when_terms"}:
+                errs.append(f"mappa: {name}.companions: ogni voce ha solo 'skill' e 'when_terms'"); continue
+            if c["skill"] not in routing or c["skill"] == name:
+                errs.append(f"mappa: {name}.companions cita '{c['skill']}' non mappata o sé stessa")
+            if not _str_list(c["when_terms"], allow_empty=False):
+                errs.append(f"mappa: {name}.companions: 'when_terms' deve elencare almeno un termine")
+    return errs
+
+
+def _ticked(cell, prefix=""):
+    return [x for x in re.findall(r"`([^`]+)`", cell) if x.startswith(prefix)]
+
+
+def check_table(text, routing):
+    """La tabella «Tema → skill» dice le stesse cose del blocco JSON (vale il JSON)."""
+    errs = []
+    section = text.split("## Tema → skill", 1)[-1].split("\n## ", 1)[0]
+    seen = set()
+    for line in section.splitlines():
+        if not line.startswith("| ") or "[`ai-act-" not in line:
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+        if len(cells) != 5:
+            errs.append(f"tabella: riga con {len(cells)} colonne invece di 5 ('{line[:50]}')"); continue
+        m = re.search(r"\[`(ai-act-[a-z-]+)`\]", cells[1])
+        name = m.group(1) if m else None
+        if name not in routing:
+            errs.append(f"tabella: skill '{name}' non presente nel blocco JSON"); continue
+        seen.add(name)
+        rule = routing[name]
+        for col, kind in ((2, "requires"), (3, "recommends")):
+            if _ticked(cells[col], "ai-act-") != rule.get(kind, []):
+                errs.append(f"tabella: {name} {kind} diverso dal blocco JSON")
+        blocking_cell, _, non_blocking_cell = cells[4].partition("non bloccant")
+        if _ticked(blocking_cell) != rule.get("blocking_data", []):
+            errs.append(f"tabella: {name} dati bloccanti diversi dal blocco JSON")
+        if _ticked(non_blocking_cell) != rule.get("non_blocking_data", []):
+            errs.append(f"tabella: {name} dati non bloccanti diversi dal blocco JSON")
+    for name in sorted(set(routing) - seen):
+        errs.append(f"tabella: manca la riga di '{name}'")
     return errs
 
 
@@ -381,6 +491,21 @@ def validate(plan, root=ROOT, routing=None, referral_repos=None):
             if not s.get("waits_for"):
                 errs.append(f"{where}: passo non pronto senza domanda in questions (waits_for vuoto)")
 
+    # passi compagni obbligatori (rinvio obbligatorio di una skill, es. ai-act-italy con ambito PA)
+    for i, s in enumerate(steps):
+        if not isinstance(s, dict) or s.get("skill") not in real:
+            continue
+        for c in routing.get(s["skill"], {}).get("companions", []):
+            texts = [s.get("reason"), s.get("condition"), s.get("note")]
+            if _is_list(s.get("prerequisites")):
+                for p in s["prerequisites"]:
+                    if isinstance(p, dict):
+                        texts += [p.get("item"), p.get("note")]
+            blob = " ".join(x for x in texts if isinstance(x, str)).lower()
+            hit = next((w for w in c.get("when_terms", []) if w.lower() in blob), None)
+            if hit and c.get("skill") not in step_index:
+                errs.append(f"steps[{i}]({s['skill']}): con «{hit}» serve anche il passo '{c['skill']}' (rinvio obbligatorio della skill)")
+
     # domande non orfane
     if steps:
         for q in qids:
@@ -486,7 +611,8 @@ def main(argv):
     except (OSError, ValueError, json.JSONDecodeError) as e:
         print(f"ERRORE mappa di instradamento: {e}", file=sys.stderr)
         return 2
-    errs = check_map(routing) + check_referral_repos(repos) + validate(plan, routing=routing, referral_repos=repos)
+    errs = (check_map(routing) + check_map_data(routing) + check_table(load_map_text(), routing)
+            + check_referral_repos(repos) + validate(plan, routing=routing, referral_repos=repos))
     for e in errs:
         print("ERRORE", e)
     print("FAIL" if errs else "PASS", f"({len(errs)} errori)")
