@@ -1,0 +1,338 @@
+"""Regole comuni dei validatori del lotto 1, verificate su ciascuna skill a partire dal suo esempio:
+per ogni regola un caso ammesso e uno rifiutato."""
+import copy, importlib.util, json, pathlib, subprocess, sys, unittest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+import validator_common as vc
+
+SKILLS = {
+    "ai-act-scope": ("validate_scope", "example-scope.json"),
+    "ai-act-operator-roles": ("validate_operator_roles", "example-operator-roles.json"),
+    "ai-act-risk-classifier": ("validate_risk_classifier", "example-risk-classifier.json"),
+    "ai-act-prohibited-practices": ("validate_prohibited_practices", "example-prohibited-practices.json"),
+}
+# Solo le skill del lotto già presenti nel repo (il modulo comune precede le skill nei commit).
+SKILLS = {k: v for k, v in SKILLS.items() if (ROOT / k / "references" / v[1]).is_file()}
+NOTE = "dichiarato nel messaggio dell'utente del 2026-12-11"
+
+
+def load(skill):
+    mod, ex = SKILLS[skill]
+    spec = importlib.util.spec_from_file_location(mod, ROOT / "scripts" / f"{mod}.py")
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    return m, json.loads((ROOT / skill / "references" / ex).read_text(encoding="utf-8"))
+
+
+def partial(s, reason="fonti ancora da incollare e da esaminare"):
+    s["outcome"], s["outcome_reason"] = "PARZIALE", reason
+    return s
+
+
+def propose(f, note="l'utente dice nel messaggio di aver scaricato la fonte, senza incollarne il testo"):
+    f.update(status="PROPOSTA", examined=False, testo_incollato=False, source_ref=None, data_fonte=None,
+             riferimento_fonte=None, note=note)
+    return f["id"]
+
+
+def missing(o):
+    o.update(value=None, status="MANCANTE", note=None, examined=False, source_ref=None, data_fonte=None, fonti=[])
+    return o
+
+
+def doc_not_provided(i="dx"):
+    return {"id": i, "categoria": "altro", "descrizione": "documento citato dall'utente e non allegato", "fornito": False,
+            "status": "DICHIARATO", "note": NOTE, "examined": False, "source_ref": None, "data_fonte": None, "fonti": []}
+
+
+class Base(unittest.TestCase):
+    def each(self):
+        for skill in SKILLS:
+            v, ex = load(skill)
+            with self.subTest(skill=skill):
+                yield skill, v, copy.deepcopy(ex)
+
+    def hit(self, errs, fragment):
+        return any(fragment in e for e in errs)
+
+
+class ExamplesAndCli(Base):
+    def test_examples_pass(self):
+        for skill, v, s in self.each():
+            self.assertEqual(v.validate(s), [])
+
+    def test_cli(self):
+        for skill, (mod, ex) in SKILLS.items():
+            with self.subTest(skill=skill):
+                cmd = [sys.executable, "-I", str(ROOT / "scripts" / f"{mod}.py")]
+                r = subprocess.run(cmd + [str(ROOT / skill / "references" / ex)], capture_output=True, text=True)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, "PASS"))
+                self.assertEqual(subprocess.run(cmd, capture_output=True, text=True).returncode, 2)
+                r = subprocess.run(cmd + [str(ROOT / "README.md")], capture_output=True, text=True)
+                self.assertEqual(r.returncode, 2)
+
+    def test_not_an_object_and_exact_keys(self):
+        for skill, v, s in self.each():
+            self.assertTrue(self.hit(v.validate([]), "oggetto JSON"))
+            s["extra"] = 1
+            self.assertTrue(self.hit(v.validate(s), "campo sconosciuto 'extra'"))
+            s = load(skill)[1]; del s["soggetto"]
+            self.assertTrue(self.hit(v.validate(s), "campo mancante 'soggetto'"))
+
+
+class Placeholders(Base):
+    def test_placeholder_rejected_null_accepted(self):
+        for skill, v, s in self.each():
+            s["soggetto"]["value"] = "n.d."
+            self.assertTrue(self.hit(v.validate(s), "segnaposto"))
+            missing(s["soggetto"]); partial(s, "soggetto non indicato dall'utente")
+            s["outcome"] = "BLOCCATO_DA_DATI"
+            s["questions"] = [{"id": "q1", "text": "Per quale organizzazione va preparata la scheda?", "resolves": "soggetto"}]
+            self.assertEqual(v.validate(s), [])
+
+
+class Evidence(Base):
+    def test_chat_declaration_never_verified(self):
+        for skill, v, s in self.each():
+            s["sistema"]["status"] = "VERIFICATO"
+            self.assertTrue(self.hit(v.validate(s), "VERIFICATO richiede una fonte esaminata"))
+
+    def test_declared_needs_note(self):
+        for skill, v, s in self.each():
+            s["sistema"]["note"] = None
+            self.assertTrue(self.hit(v.validate(s), "DICHIARATO richiede una nota"))
+
+    def test_undated_examined_document_max_da_confermare(self):
+        for skill, v, s in self.each():
+            d = s["documenti"][0]
+            d.update(status="DA_CONFERMARE", data_fonte=None, note="il documento incollato non riporta alcuna data")
+            partial(s, "documento incollato senza data: al massimo da confermare")
+            self.assertEqual(v.validate(s), [])
+            d.update(status="VERIFICATO")
+            self.assertTrue(self.hit(v.validate(s), "richiede source_ref e data_fonte"))
+
+    def test_partial_date_only_da_confermare(self):
+        for skill, v, s in self.each():
+            d = s["documenti"][0]
+            d["data_fonte"] = "2026-09"
+            self.assertTrue(self.hit(v.validate(s), "data_fonte parziale"))
+            d.update(status="DA_CONFERMARE", note="il documento riporta solo mese e anno")
+            partial(s)
+            self.assertEqual(v.validate(s), [])
+
+    def test_document_not_provided(self):
+        for skill, v, s in self.each():
+            s["documenti"].append(doc_not_provided())
+            partial(s, "documento citato e non fornito")
+            self.assertEqual(v.validate(s), [])
+            s["documenti"][-1].update(status="VERIFICATO", examined=True, source_ref="documento", data_fonte="2026-10-01", note=None)
+            self.assertTrue(self.hit(v.validate(s), "non può essere esaminato né VERIFICATO"))
+
+    def test_document_provided_is_examined(self):
+        for skill, v, s in self.each():
+            s["documenti"][0].update(examined=False, source_ref=None, data_fonte=None, status="DA_CONFERMARE",
+                                     note="documento allegato ma non ancora letto")
+            partial(s)
+            self.assertTrue(self.hit(v.validate(s), "la skill lo esamina"))
+
+    def test_message_date_is_not_source_date(self):
+        for skill, v, s in self.each():
+            d = s["documenti"][0]
+            d.update(source_ref="documento incollato il 2026-10-01 nel messaggio", data_fonte="2026-10-01")
+            self.assertTrue(self.hit(v.validate(s), "data del messaggio"))
+            d.update(source_ref="comunicazione inviata il 2026-10-01 dal fornitore")
+            self.assertEqual(v.validate(s), [])
+
+    def test_index_only_not_verified(self):
+        for skill, v, s in self.each():
+            s["documenti"][0]["note"] = "letto solo l'indice del documento"
+            self.assertTrue(self.hit(v.validate(s), "solo intestazione, indice o sommario"))
+
+    def test_conflict_needs_two_examined_sources(self):
+        for skill, v, s in self.each():
+            f = s["sistema"]
+            f.update(value=None, status="CONFLITTO_FONTI", note="i due documenti descrivono il sistema in modo diverso",
+                     fonti=[{"source_ref": "scheda A, versione del 2026-03-01", "examined": True, "data_fonte": "2026-03-01",
+                             "riportato": "descrive un sistema"},
+                            {"source_ref": "scheda B, versione del 2026-04-01", "examined": True, "data_fonte": "2026-04-01",
+                             "riportato": "descrive un altro sistema"}])
+            s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_FONTI", "descrizione del sistema in conflitto fra due documenti"
+            s["questions"] = [{"id": "q1", "text": "Quale dei due documenti descrive il sistema in uso?", "resolves": "sistema"}]
+            self.assertEqual(v.validate(s), [])
+            f["fonti"] = f["fonti"][:1]
+            self.assertTrue(self.hit(v.validate(s), "almeno due fonti documentali distinte"))
+
+
+class Sources(Base):
+    """Lezione 1: una fonte scaricata o consultata ma non incollata resta PROPOSTA e la scheda non è COMPLETO."""
+
+    def test_downloaded_source_is_proposal_and_blocks_complete(self):
+        for skill, v, s in self.each():
+            propose(s["fonti_da_consultare"][0])
+            self.assertTrue(self.hit(v.validate(s), "outcome COMPLETO incompatibile"))
+            partial(s)
+            self.assertEqual(v.validate(s), [])
+
+    def test_not_pasted_source_cannot_be_examined(self):
+        for skill, v, s in self.each():
+            s["fonti_da_consultare"][0]["testo_incollato"] = False
+            e = v.validate(s)
+            self.assertTrue(self.hit(e, "testo_incollato true"), e)
+            self.assertTrue(self.hit(e, "fonte senza testo incollato"), e)
+
+    def test_reference_only_for_verified_source(self):
+        for skill, v, s in self.each():
+            fid = propose(s["fonti_da_consultare"][1]); partial(s)
+            s["fonti_da_consultare"][1]["riferimento_fonte"] = "parte sul tema (a memoria)"
+            self.assertTrue(self.hit(v.validate(s), "non si cita a memoria"))
+
+    def test_all_categories_in_operational_sheet(self):
+        for skill, v, s in self.each():
+            s["fonti_da_consultare"].pop()
+            partial(s)
+            self.assertTrue(self.hit(v.validate(s), "elenca tutte le categorie"))
+
+
+class Questions(Base):
+    """Lezione 2: `resolves` su dati aperti, documenti citati e non forniti, fonti PROPOSTA; massimo 3; prima gli essenziali."""
+
+    def test_question_on_proposed_source(self):
+        for skill, v, s in self.each():
+            fid = propose(s["fonti_da_consultare"][0]); partial(s)
+            s["questions"] = [{"id": "q1", "text": "Puoi incollare il testo di questa fonte con la data della versione?", "resolves": fid}]
+            self.assertEqual(v.validate(s), [])
+            s["questions"][0]["resolves"] = s["fonti_da_consultare"][1]["id"]
+            self.assertTrue(self.hit(v.validate(s), "ha stato VERIFICATO"))
+
+    def test_question_on_document_not_provided(self):
+        for skill, v, s in self.each():
+            s["documenti"].append(doc_not_provided()); partial(s)
+            s["questions"] = [{"id": "q1", "text": "Puoi incollare il documento citato?", "resolves": "dx"}]
+            self.assertEqual(v.validate(s), [])
+            s["questions"][0]["resolves"] = "sconosciuto_id"
+            self.assertTrue(self.hit(v.validate(s), "resolves deve essere"))
+
+    def test_one_question_mark_and_max_three(self):
+        for skill, v, s in self.each():
+            partial(s)
+            fids = [propose(f) for f in s["fonti_da_consultare"]]
+            s["questions"] = [{"id": f"q{i}", "text": "Puoi incollare il testo della fonte?", "resolves": f} for i, f in enumerate(fids[:3], 1)]
+            self.assertEqual(v.validate(s), [])
+            s["questions"].append({"id": "q9", "text": "Puoi incollare il testo della fonte?", "resolves": fids[3]})
+            self.assertTrue(self.hit(v.validate(s), "massimo 3"))
+            s["questions"] = [{"id": "q1", "text": "Puoi incollare la fonte? E la data?", "resolves": fids[0]}]
+            self.assertTrue(self.hit(v.validate(s), "un solo dato"))
+
+    def test_essentials_first(self):
+        for skill, v, s in self.each():
+            missing(s["sistema"]); fid = propose(s["fonti_da_consultare"][0])
+            s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
+            qs = [{"id": "q1", "text": "Puoi incollare il testo della fonte?", "resolves": fid},
+                  {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": "sistema"}]
+            s["questions"] = qs
+            self.assertTrue(self.hit(v.validate(s), "priorità ai dati essenziali"))
+            s["questions"] = list(reversed(qs))
+            self.assertEqual(v.validate(s), [])
+
+    def test_blocked_needs_questions_on_essentials(self):
+        for skill, v, s in self.each():
+            missing(s["sistema"])
+            s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
+            self.assertTrue(self.hit(v.validate(s), "servono almeno 1 domande"))
+            partial(s, "il sistema non è descritto dall'utente")
+            s["questions"] = [{"id": "q1", "text": "Quale sistema deve coprire la scheda?", "resolves": "sistema"}]
+            self.assertTrue(self.hit(v.validate(s), "esito richiesto: BLOCCATO_DA_DATI"))
+
+    def test_organizzazione_dell_utente_is_a_declared_subject(self):  # lezione 6
+        for skill, v, s in self.each():
+            s["soggetto"]["value"] = "organizzazione dell'utente"
+            self.assertEqual(v.validate(s), [])
+
+
+class Filters(Base):
+    """Lezione 4: filtri stretti sulle conclusioni, senza falsi positivi su domande neutre, etichette in conflitto, «inviata il»."""
+
+    def errs(self, doc, **kw):
+        return vc.check_forbidden(doc, **kw)
+
+    def test_conclusions_rejected(self):
+        for bad in ("il sistema rientra nell'ambito del regolamento", "il regolamento non si applica",
+                    "è un sistema di IA", "non è un sistema di intelligenza artificiale",
+                    "l'esclusione per ricerca si applica", "la società è il fornitore", "il distributore diventa fornitore",
+                    "il sistema è ad alto rischio", "la funzione è vietata", "gli obblighi si applicano dal 2026-08-02",
+                    "siete conformi", "vi garantiamo l'esito", "dovete registrare il sistema", "rischio alto",
+                    "punteggio di rischio complessivo"):
+            self.assertTrue(self.errs({"note": bad}), bad)
+
+    def test_neutral_texts_accepted(self):
+        for ok in ("dichiarato nel messaggio dell'utente del 2026-12-11", "assegna un punteggio di affidabilità ai clienti",
+                   "testo consolidato in vigore alla data di consultazione", "eccezione citata dal fornitore, da cercare nella fonte"):
+            self.assertEqual(self.errs({"note": ok}), [], ok)
+
+    def test_questions(self):
+        for ok in ("Quale sistema deve coprire la scheda?", "Chi è il fornitore del sistema?",
+                   "Quale soggetto è indicato come importatore nel contratto?"):
+            self.assertEqual(self.errs({"questions": [{"text": ok}]}), [], ok)
+        for bad in ("È un sistema di IA?", "Il sistema deve essere registrato?", "Dovete notificare l'autorità?"):
+            self.assertTrue(self.errs({"questions": [{"text": bad}]}), bad)
+
+    def test_quoted_request_and_conflict_label_accepted(self):
+        self.assertEqual(self.errs({"request_summary": "L'utente chiede: siamo fornitori? È ad alto rischio?"}), [])
+        self.assertEqual(self.errs({"refused": [{"request": "dimmi se è vietato", "reason": "richiesta di un giudizio sul merito"}]}), [])
+        self.assertEqual(self.errs({"x": {"fonti": [{"riportato": "il documento indica che la società è il fornitore"}]}}), [])
+        self.assertTrue(self.errs({"note": "la società è il fornitore"}))
+
+    def test_norms_terms_only_in_source_fields(self):
+        self.assertTrue(self.errs({"note": "vedi art. 6 e allegato III"}))
+        self.assertTrue(self.errs({"note": "entro 6 mesi"}))
+        self.assertEqual(self.errs({"source_ref": "testo consolidato, art. 6 e allegato III", "riferimento_fonte": "art. 2"}), [])
+
+    def test_personal_data_and_forbidden_keys(self):
+        self.assertTrue(self.errs({"note": "referente: mario.rossi@example.com"}))
+        self.assertTrue(self.errs({"note": "tel. 333 1234567"}))
+        self.assertTrue(self.errs({"in_ambito": True}))
+        self.assertTrue(self.errs({"livello_rischio": "alto"}))
+        self.assertEqual(self.errs({"note": "referente: funzione acquisti"}), [])
+
+    def test_refusal_reason_may_name_the_request(self):
+        self.assertEqual(self.errs({"refused": [{"request": "x y", "reason": "richiesta di consiglio e garanzia sull'esito"}]}), [])
+        self.assertEqual(self.errs({"refused": [{"request": "x y", "reason": "la skill non dice se la pratica è vietata né se il sistema è ad alto rischio"}]}), [])
+        self.assertEqual(self.errs({"not_covered": [{"topic": "giudizio su una funzionalità vietata", "reason": "tema riservato a un professionista"}]}), [])
+        self.assertTrue(self.errs({"rinvii": [{"skill": "x", "motivo": "la pratica è vietata, vedi la skill sui divieti"}]}))
+        self.assertTrue(self.errs({"refused": [{"request": "x y", "reason": "vi garantiamo l'esito"}]}))
+
+
+class AuxAndOutcome(Base):
+    def test_referrals_text_only(self):
+        for skill, v, s in self.each():
+            s["rinvii"] = [{"skill": "ai-act-deadlines", "motivo": "le date di applicazione si leggono nella skill sul calendario"}]
+            self.assertEqual(v.validate(s), [])
+            s["rinvii"][0]["motivo"] = "vedi ../ai-act-deadlines/SKILL.md per le date"
+            self.assertTrue(self.hit(v.validate(s), "solo testo"))
+            s["rinvii"] = [{"skill": skill, "motivo": "rinvio a se stessa, non ammesso"}]
+            self.assertTrue(self.hit(v.validate(s), "non rinvia a se stessa"))
+            s["rinvii"] = [{"skill": "gdpr-dpia", "motivo": "skill di un altro repo, non ammessa"}]
+            self.assertTrue(self.hit(v.validate(s), "non è una skill del repo"))
+
+    def test_refused_blocks_complete(self):
+        for skill, v, s in self.each():
+            s["refused"] = [{"request": "dimmi la conclusione sul merito", "reason": "la skill registra fatti e fonti, non conclude"}]
+            self.assertTrue(self.hit(v.validate(s), "outcome COMPLETO incompatibile"))
+            partial(s, "richiesta di conclusione rifiutata")
+            self.assertEqual(v.validate(s), [])
+
+    def test_partial_without_blockers_is_complete(self):
+        for skill, v, s in self.each():
+            partial(s, "motivo qualunque di prova")
+            self.assertTrue(self.hit(v.validate(s), "l'esito è COMPLETO"))
+
+    def test_outcome_reason(self):
+        for skill, v, s in self.each():
+            s["outcome_reason"] = "motivo superfluo"
+            self.assertTrue(self.hit(v.validate(s), "deve essere null"))
+            partial(s, "breve")
+            self.assertTrue(self.hit(v.validate(s), "motivo reale"))
+
+
+if __name__ == "__main__":
+    unittest.main()

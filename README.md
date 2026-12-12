@@ -72,6 +72,14 @@ python3 scripts/validate_enforcement_sheet.py ai-act-enforcement/references/exam
 
 Il validatore (solo libreria standard) controlla il vocabolario di stati, che `VERIFICATO` poggi su fonti esaminate e datate (mai su una dichiarazione in chat), che `DICHIARATO` abbia messaggio e data, i segnaposto (rifiutati: si usa `null`), il ruolo mai dedotto, il documento della richiesta citato ma non fornito, l'assenza di importi, percentuali, articoli e termini nel testo libero, l'assenza di frasi di accertamento, e che l'esito (`COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI`, `BLOCCATO_DA_FONTI`) sia quello che le regole determinano. Limiti: non verifica che le fonti dicano ciò che la scheda riporta, che le autorità indicate siano le competenti, né il merito giuridico; i controlli su importi, norme, termini e frasi di conclusione sono euristici. I 10 [casi di prova](ai-act-enforcement/references/test-cases.md) non sono ancora stati eseguiti con un agente isolato.
 
+## Ambito, ruoli, rischio e divieti (pilota, lotto 1)
+
+Quattro skill producono schede di lavoro in JSON con lo stesso impianto: dati essenziali e che cosa basta per dichiararli, stati del vocabolario skills-core, documenti citati o forniti (un documento citato e non fornito non è mai `VERIFICATO`), fonti da consultare per categoria (una fonte scaricata o consultata ma non incollata resta `PROPOSTA`, quindi niente `COMPLETO`), al massimo 3 domande con priorità ai dati essenziali, rinvii solo testuali e rifiuti scritti. Non concludono sul merito: nessuna conclusione sull'ambito o sulla definizione di sistema di IA, nessun ruolo qualificato, nessuna classe di rischio decisa, nessun giudizio su pratiche vietate o eccezioni, nessun articolo o termine a memoria fuori dai campi di fonte, nessuna data di applicazione calcolata, nessun dato personale, nessun punteggio. Le regole comuni sono in `scripts/validator_common.py`, copia autonoma adattata da un altro catalogo (nessun import fra repo).
+
+Limiti: i validatori (solo libreria standard) controllano forma, stati, coerenza fra stato ed evidenza ed esito; non verificano che le fonti dicano quanto riportato né il merito giuridico; i controlli sulle formule di conclusione, su norme, termini e dati personali sono euristici. I casi di prova di ciascuna skill non sono ancora stati eseguiti con un agente isolato.
+
+Validazione degli esempi, dalla radice del repo:
+
 ## Progetto e limiti
 
 La [scheda obiettivo](https://github.com/aigconsulting/ai-act-skills/issues/1) documenta perimetro e criteri di accettazione. Sono ancora da implementare test automatici, un catalogo HTTP/versionato, casi di prova E2E, integrazioni applicative e review giuridica. La presenza del file SKILL.md non certifica il risultato prodotto da un agente.
