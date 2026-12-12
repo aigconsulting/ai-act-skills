@@ -28,7 +28,7 @@ La scheda è un file JSON validabile con `python3 scripts/validate_enforcement_s
 
 ## Voce
 
-`{ "value", "status", "source_ids", "reference", "note" }` più la chiave di classificazione della sezione. `status` dal vocabolario skills-core 0.4.0. `source_ids` elenca id di `sources` (anche vuoto). `reference` è `null` oppure, per `DICHIARATO`, il messaggio con data AAAA-MM-GG. `note` è `null` oppure il motivo (obbligatoria per `DA_CONFERMARE`, `NON_VERIFICABILE`, `NON_APPLICABILE`, `IPOTESI`, `CONFLITTO_FONTI`). Regole sugli stati: vedi la sezione «Stati e esiti» della skill.
+`{ "value", "status", "source_ids", "reference", "note" }` più la chiave di classificazione della sezione. `status` dal vocabolario skills-core 0.4.0. `source_ids` elenca id di `sources` (anche vuoto). `reference` è `null` oppure, per `DICHIARATO`, il messaggio con data AAAA-MM-GG; nella `note` di una voce `DICHIARATO` le parole dell'utente si citano tra «…», attribuite a lui (fuori dalle virgolette valgono i filtri sulle conclusioni). `note` è `null` oppure il motivo (obbligatoria per `DA_CONFERMARE`, `NON_VERIFICABILE`, `NON_APPLICABILE`, `IPOTESI`, `CONFLITTO_FONTI`). Regole sugli stati: vedi la sezione «Stati e esiti» della skill.
 
 ## Fonte
 

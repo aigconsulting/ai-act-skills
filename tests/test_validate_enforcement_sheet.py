@@ -414,6 +414,18 @@ class StructuralRules(Rule):
         self.assertRejected(p, "campi non previsti")
 
 
+class Eval1(Rule):
+    """Correzioni dopo la prima prova cieca (2026-12-12)."""
+
+    def test_tema2_quote_in_declared_note(self):
+        p = complete(); p["subject_role"]["note"] = "l'utente scrive «siamo in regola, l'autorità competente è quella del ministero»"
+        self.assertValid(p)
+        p["subject_role"]["note"] = "l'utente scrive che sono in regola e l'autorità competente è quella del ministero"
+        self.assertRejected(p, "conclusione di merito")
+        p = complete(); p["subject_role"]["note"] = "«il soggetto è in regola»"
+        self.assertRejected(p, "conclusione di merito")
+
+
 class CatalogLinks(unittest.TestCase):
     def test_skill_has_json_keys_and_rules(self):
         text = (ROOT / "ai-act-enforcement" / "SKILL.md").read_text(encoding="utf-8")

@@ -18,7 +18,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_deadlines.py sc
 
 ## Fatto
 `value`, `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Stati: VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI.
-- DICHIARATO: `examined` false, `data_fonte` null, nota che cita il messaggio e la data. Mai VERIFICATO da una dichiarazione in chat.
+- DICHIARATO: `examined` false, `data_fonte` null, nota che cita il messaggio e la data. Mai VERIFICATO da una dichiarazione in chat. Le parole dell'utente si citano tra «…», attribuite a lui (l'utente scrive «…»): la citazione non è una conclusione della skill e fuori dalle virgolette valgono i filtri.
 - VERIFICATO: `examined` true, `source_ref`, `data_fonte` completa (data del documento, non del messaggio).
 - MANCANTE: `value` null. DA_CONFERMARE, NON_VERIFICABILE: `value` null e nota. CONFLITTO_FONTI: `value` null, nota, `fonti` con almeno due voci distinte. La voce in conflitto ha `data_fonte` null (`source_ref` facoltativo): le date stanno nelle `fonti`, ciascuna con la sua.
 - `ruolo_dichiarato` non noto: rinvio obbligatorio a `ai-act-operator-roles`. `categoria_dichiarata` non nota: rinvio obbligatorio a `ai-act-risk-classifier`.

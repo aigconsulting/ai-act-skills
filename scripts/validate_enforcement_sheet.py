@@ -137,13 +137,38 @@ def _walk_keys(node, path, errs):
             _walk_keys(v, f"{path}[{i}]", errs)
 
 
-def _walk_values(node, path, errs):
+# Citazione del messaggio nella nota di una voce DICHIARATO: tra virgolette caporali «…» e attribuita all'utente (fuori
+# dalle virgolette la nota nomina l'utente o il suo messaggio). È testo dell'utente: il filtro sulle conclusioni non la
+# legge; importi, norme e termini restano rifiutati anche dentro le virgolette.
+QUOTE_RE = re.compile(r"«[^«»]{1,400}»")
+QUOTE_ATTRIBUTION_RE = re.compile(r"\b(utente|messagg\w+)\b", re.IGNORECASE)
+
+
+def _declared_notes(node, path="$", out=None):
+    out = set() if out is None else out
     if isinstance(node, dict):
+        if node.get("status") == "DICHIARATO" and isinstance(node.get("note"), str):
+            out.add(f"{path}.note")
         for k, v in node.items():
-            _walk_values(v, f"{path}.{k}", errs)
+            _declared_notes(v, f"{path}.{k}", out)
     elif isinstance(node, list):
         for i, v in enumerate(node):
-            _walk_values(v, f"{path}[{i}]", errs)
+            _declared_notes(v, f"{path}[{i}]", out)
+    return out
+
+
+def _strip_user_quotes(text):
+    rest = QUOTE_RE.sub(" ", text)
+    return rest if rest != text and QUOTE_ATTRIBUTION_RE.search(rest) else text
+
+
+def _walk_values(node, path, errs, quoted_notes=frozenset()):
+    if isinstance(node, dict):
+        for k, v in node.items():
+            _walk_values(v, f"{path}.{k}", errs, quoted_notes)
+    elif isinstance(node, list):
+        for i, v in enumerate(node):
+            _walk_values(v, f"{path}[{i}]", errs, quoted_notes)
     elif isinstance(node, str):
         # importi: vietati ovunque, anche nelle citazioni della richiesta
         for pat in AMOUNT_PATTERNS:
@@ -157,7 +182,8 @@ def _walk_values(node, path, errs):
                 if re.search(pat, node, re.IGNORECASE):
                     errs.append(f"{path}: norma, articolo o termine nel testo libero: gli estremi si riportano solo in sources (titolo, locator) di una fonte esaminata")
                     break
-        for sentence in re.split(r"(?<=[.;!?])\s+", node):
+        text = _strip_user_quotes(node) if path in quoted_notes else node
+        for sentence in re.split(r"(?<=[.;!?])\s+", text):
             if CONDITIONAL_HINT.search(sentence):
                 continue
             for pat in CONCLUSION_PATTERNS:
@@ -278,7 +304,7 @@ def validate(plan, root=ROOT, today=None):
         return ["la scheda deve essere un oggetto JSON"]
     skills = set(repo_skills(root))
     _walk_keys(plan, "$", errs)
-    _walk_values(plan, "$", errs)
+    _walk_values(plan, "$", errs, _declared_notes(plan))
     allowed = {"schema_version", "request_summary", "subject_role", "jurisdiction", "member_state", "sector",
                "trigger_event", "request_document", "response_deadline", "sources", "authorities", "channels",
                "documentation", "sanction_categories", "sanction_factors", "questions", "referrals",

@@ -47,7 +47,7 @@ Ogni voce porta uno stato del [vocabolario comune skills-core 0.4.0](https://git
 
 Regole del validatore sugli stati:
 - `VERIFICATO`: serve almeno una fonte con `examined` true e data di consultazione; per le voci normative non basta un documento del soggetto. Una dichiarazione in chat non è mai `VERIFICATO`.
-- `DICHIARATO`: richiede `reference` con messaggio e data (AAAA-MM-GG).
+- `DICHIARATO`: richiede `reference` con messaggio e data (AAAA-MM-GG). Nella `note` le parole dell'utente si citano tra virgolette caporali, attribuite a lui (l'utente scrive «l'autorità è quella del ministero»): sono testo dell'utente, non una conclusione della scheda; fuori dalle virgolette il filtro sulle conclusioni resta attivo e dentro restano rifiutati importi, norme e termini.
 - `CONFLITTO_FONTI`: almeno due fonti documentali distinte e esaminate, `value` null, nota sul punto di divergenza.
 - `MANCANTE`, `NON_VERIFICABILE`, `NON_APPLICABILE`: `value` null; `NON_APPLICABILE`, `NON_VERIFICABILE`, `DA_CONFERMARE` e `IPOTESI` richiedono una nota con il motivo. Il ruolo non ammette `IPOTESI` o `PROPOSTA`.
 

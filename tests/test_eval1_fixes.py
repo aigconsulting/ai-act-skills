@@ -35,5 +35,37 @@ class Tema1ConflictDate(Base):
             self.assertTrue(self.hit(v.validate(s), "CONFLITTO_FONTI ha data_fonte null"))
 
 
+class Tema2QuotedUserWords(Base):
+    """Nella nota di un dato DICHIARATO la citazione «…» del messaggio, attribuita all'utente, non è una conclusione della
+    skill; fuori dalle virgolette il filtro resta attivo."""
+
+    def errs(self, status, note):
+        return vc.check_forbidden({"soggetto": {"status": status, "note": note}})
+
+    def test_quote_in_declared_note_accepted(self):
+        for q in ("Siamo distributori", "il sistema è ad alto rischio", "di cui siamo fornitori"):
+            self.assertEqual(self.errs("DICHIARATO", f"l'utente scrive «{q}» nel messaggio del 2026-12-12"), [], q)
+
+    def test_without_quotes_or_attribution_rejected(self):
+        for note in ("l'utente scrive: Siamo distributori, nel messaggio del 2026-12-12",  # senza virgolette
+                     "«Siamo distributori»",                                              # non attribuita all'utente
+                     "l'utente scrive «Siamo distributori»; il sistema è ad alto rischio"):  # conclusione fuori dalle virgolette
+            self.assertTrue(self.errs("DICHIARATO", note), note)
+        # Solo nella nota di un dato DICHIARATO; dentro le virgolette restano rifiutati termini e norme.
+        self.assertTrue(self.errs("DA_CONFERMARE", "l'utente scrive «Siamo distributori» nel messaggio del 2026-12-12"))
+        self.assertTrue(self.errs("DICHIARATO", "l'utente scrive «rispondiamo entro 15 giorni» nel messaggio del 2026-12-12"))
+        self.assertTrue(self.errs("DICHIARATO", "l'utente scrive «vale l'art. 6» nel messaggio del 2026-12-12"))
+
+    def test_quote_in_each_validator(self):
+        for skill, v, s in self.each():
+            f = s["soggetto"]
+            f.update(status="DICHIARATO", examined=False, source_ref=None, data_fonte=None, fonti=[],
+                     note="l'utente scrive «di cui siamo fornitori, è ad alto rischio» nel messaggio del 2026-12-12")
+            f["value"] = f["value"] or "organizzazione dell'utente"
+            self.assertEqual(v.validate(s), [])
+            f["note"] = "l'utente scrive di cui siamo fornitori, è ad alto rischio, nel messaggio del 2026-12-12"
+            self.assertTrue(self.hit(v.validate(s), "formula di conclusione"))
+
+
 if __name__ == "__main__":
     unittest.main()

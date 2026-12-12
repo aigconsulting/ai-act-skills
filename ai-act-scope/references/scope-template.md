@@ -17,7 +17,7 @@ La scheda è un file JSON validato con `python3 scripts/validate_scope.py scheda
 
 ## Fatto
 `value`, `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Stati ammessi: VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI.
-- DICHIARATO: `value` con le parole dell'utente, `examined` false, `data_fonte` null, nota che cita il messaggio e la data.
+- DICHIARATO: `value` con le parole dell'utente, `examined` false, `data_fonte` null, nota che cita il messaggio e la data. Le parole dell'utente si citano tra «…», attribuite a lui (l'utente scrive «…»): la citazione non è una conclusione della skill e fuori dalle virgolette valgono i filtri.
 - VERIFICATO: `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio). Mai su una dichiarazione in chat.
 - Documento esaminato senza data: `examined` true, `source_ref`, `data_fonte` null, stato DA_CONFERMARE (o NON_VERIFICABILE) con nota che lo dice.
 - MANCANTE: `value` null. DA_CONFERMARE, NON_VERIFICABILE: `value` null e nota con il motivo.

@@ -17,7 +17,8 @@ ordine della cronologia (check_chronology); formule su a chi si applica un obbli
 extra_assertive).
 
 Correzioni dopo la prima prova cieca (2026-12-12), una per tema: voce in CONFLITTO_FONTI con data_fonte null (le date
-stanno nelle fonti in conflitto).
+stanno nelle fonti in conflitto); citazione «…» del messaggio, attribuita all'utente, nella nota di un dato DICHIARATO
+esclusa dai filtri sulle formule di conclusione (non da quelli su norme, termini e dati personali).
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -292,6 +293,37 @@ def _is_source_text(path):
     return path.rsplit("/", 1)[-1] in SOURCE_TEXT_KEYS
 
 
+# Citazione del messaggio nella nota di un dato DICHIARATO: tra virgolette caporali «…» e attribuita all'utente (fuori dalle
+# virgolette la nota nomina l'utente o il suo messaggio). È testo dell'utente, non conclusione della skill: i filtri sulle
+# formule di conclusione non la leggono; restano attivi fuori dalle virgolette, e norme, termini, valori e dati personali
+# restano rifiutati anche dentro.
+QUOTE_RE = re.compile(r"«[^«»]{1,400}»")
+QUOTE_ATTRIBUTION_RE = re.compile(r"\b(utente|messagg\w+)\b", re.I)
+
+
+def declared_note_paths(doc):
+    """Percorsi delle note di dati e voci DICHIARATO (dove è ammessa la citazione «…» del messaggio dell'utente)."""
+    out = set()
+
+    def rec(node, path):
+        if isinstance(node, dict):
+            if node.get("status") == "DICHIARATO" and isinstance(node.get("note"), str):
+                out.add(path + "/note")
+            for k, v in node.items():
+                rec(v, path + "/" + str(k))
+        elif isinstance(node, list):
+            for i, v in enumerate(node):
+                rec(v, f"{path}[{i}]")
+    rec(doc, "")
+    return out
+
+
+def strip_user_quotes(s):
+    """Toglie le citazioni «…» se la nota, fuori dalle virgolette, le attribuisce all'utente; altrimenti restituisce il testo."""
+    rest = QUOTE_RE.sub(" ", s)
+    return rest if rest != s and QUOTE_ATTRIBUTION_RE.search(rest) else s
+
+
 OPEN_QUESTION_RE = re.compile(r"^\s*(chi|quale|quali|qual|come|dove|quando|che cosa|cosa|in quale|in quali|da chi|con quale|per quale|"
                               r"a quale|a chi|di quale|su quale)\b", re.I)
 
@@ -308,6 +340,7 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         if n in FORBIDDEN_KEYS_EXACT or any(p in n for p in key_parts):
             errs.append(f"campo di conclusione, punteggio o azione non ammesso: {path}")
     merit = MERIT + list(extra_assertive)
+    quoted_notes = declared_note_paths(doc)
     for path, s in strings_path(doc):
         for what, rx in PERSONAL_RE:
             if rx.search(s):
@@ -315,7 +348,8 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         if _is_quoted(path):
             continue
         refusal = _is_refusal_text(path)
-        s_named = SKILL_NAME_RE.sub(" ", s)  # il nome di una skill («ai-act-conformity») non è una formula
+        s_formula = strip_user_quotes(s) if path in quoted_notes else s
+        s_named = SKILL_NAME_RE.sub(" ", s_formula)  # il nome di una skill («ai-act-conformity») non è una formula
         for rx in allowed_names:
             s_named = re.sub(rx, " ", s_named, flags=re.I)
         s_assert = ADVICE_NOUN_RE.sub(" ", s_named) if refusal else s_named
