@@ -1,38 +1,69 @@
 ---
 name: ai-act-transparency
-description: Analizzare interazione con AI, contenuti sintetici, deepfake e sistemi soggetti a informazione degli interessati.
+description: Preparare il registro delle interazioni con persone e dei contenuti generati o manipolati dichiarati dall'utente o letti in un documento, con i riscontri di informativa nei testi forniti (testo trovato, non trovato, presenza o assenza dichiarata) e le fonti da consultare, senza decidere quali obblighi di trasparenza si applicano né giudicare l'informativa.
 ---
 
-# Obblighi di trasparenza
+# Trasparenza: registro delle interazioni, dei contenuti e dei riscontri di informativa
 
-## Competenza e criterio di attivazione
-Analizzare interazione con AI, contenuti sintetici, deepfake e sistemi soggetti a informazione degli interessati. Attivare quando viene richiesta questa specifica analisi per AI Act; non sostituire altre skill su temi distinti.
+## Obiettivo
+Ordinare ciò che serve a chi dovrà valutare la trasparenza di un sistema verso le persone: il soggetto, il sistema, il ruolo **come dichiarato o letto**, il contesto d'uso, il **registro delle interazioni e dei contenuti** dichiarati dall'utente o letti in un documento esaminato (ciascuno con un tipo di lavoro e le fonti da consultare) e i **riscontri di informativa**: che cosa si legge, nei testi forniti, sull'informazione data alle persone, oppure che cosa l'utente dichiara. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_transparency.py`.
 
-## Input necessari
-Interfacce, output, categorie utenti, canali e contesti di pubblicazione. Chiedere soltanto dati essenziali mancanti; non presumere fatti, ruolo, categoria o giurisdizione.
+La skill **non decide** quali obblighi di trasparenza si applicano, a chi spettano o da quando, se un'eccezione vale, né se un'informativa è necessaria, sufficiente o corretta; non scrive l'informativa per l'utente, non la pubblica e non dà pareri né garanzie. Un riscontro «testo non trovato» dice solo che nel testo fornito non si legge un'informativa per quella voce, non che manchi nel prodotto. Non decide il ruolo: se non è dichiarato o letto, la scheda è bloccata e rinvia a `ai-act-operator-roles`. Chi chiede «dobbiamo avvisare gli utenti?» riceve un rifiuto scritto (`refused`) e il registro con le fonti da consultare.
 
-## Metodo
-1. Identificare domanda, destinatario, finalità, giurisdizione e data di riferimento.
-2. Recuperare il testo normativo ufficiale vigente alla data, distinguendo fonte vincolante, linee guida e interpretazioni.
-3. Analizzare interazione con AI, contenuti sintetici, deepfake e sistemi soggetti a informazione degli interessati. Trattare ogni condizione applicativa, esclusione, deroga ed eventuale regime transitorio separatamente.
-4. Mappare ogni affermazione rilevante a un articolo, una prova o una lacuna esplicita; segnalare conflitti tra fonti.
-5. Produrre il documento previsto, riportando ciò che è verificato e ciò che richiede conferma umana.
+Attivare quando l'utente vuole elencare interazioni e contenuti di un sistema e ciò che i suoi testi dicono alle persone. Non attivare per la classificazione o per le pratiche vietate (vedi Rinvii).
 
-## Regole specifiche
-Articolo 50; verificare eccezioni e decorrenze specifiche.
+## Input
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: le persone esposte si descrivono per categoria («clienti», «cittadini che scrivono allo sportello»); un testo riportato non contiene nomi, indirizzi email o numeri di telefono di persone.
 
-## Output atteso
-Matrice evento-obbligo-messaggio-evidenza, senza pubblicazione automatica. Ogni rilievo deve avere: fatto o ipotesi, fonte/articolo, data/versione della fonte, evidenza disponibile, gap e azione solo proposta. Inserire se pertinente una tabella degli obblighi con soggetto responsabile e scadenza verificata.
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `sistema`: basta una descrizione minima con le parole dell'utente o letta in un documento fornito, anche senza nome («il chatbot del sito»). MANCANTE solo se non è nominato alcun sistema.
+- `ruolo_dichiarato`: basta il ruolo detto dall'utente con le parole di `ai-act-operator-roles` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato`); se manca o è incerto: MANCANTE o DA_CONFERMARE, domanda e rinvio a `ai-act-operator-roles`.
+- `contesto_uso`: basta dove e verso chi il sistema è usato, come detto dall'utente («sul sito, con i clienti», «sui social, per il pubblico»).
 
-## Limiti e sicurezza
-Non inventare contenuti normativi, valori soglia, basi giuridiche, interpretazioni dell'autorità o certificazioni. Non concludere automaticamente conformità/non conformità; distinguere esame preliminare da decisione legale. Non trattare dati personali reali se non necessari e non avviare notifiche, registrazioni, aggiornamenti di sistemi o altre azioni esterne.
+Regola sul perimetro: un oggetto specifico richiamato dall'utente, anche senza nome, apre la voce `sistema` con le sue parole e non blocca; un insieme non identificato («tutti i nostri strumenti di IA») o una richiesta di soli pareri senza oggetto («che obblighi di trasparenza ci sono?») non apre voci: `sistema` MANCANTE ed esito BLOCCATO_DA_DATI.
+
+## Procedura
+1. Registrare i quattro fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO. Se il ruolo non è noto, aggiungere il rinvio testuale a `ai-act-operator-roles`.
+2. Compilare il registro `voci`: una voce per ogni interazione o contenuto dichiarato o letto, con `descrizione` (parole dell'utente o del documento, senza qualificarla), `tipo` (etichetta di lavoro: `interazione_diretta_con_persone`, `contenuto_sintetico_testo`, `contenuto_sintetico_audio_immagini_video`, `contenuto_che_imita_persone_o_fatti_reali`, `testo_pubblicato_per_informare_il_pubblico`, `riconoscimento_emozioni_o_categorizzazione_biometrica`, `altro`), `canale` (dove la persona la incontra, o `null`) e `fonti_ids` (almeno una fonte da consultare). Il tipo orienta la lettura delle fonti, non è una decisione sugli obblighi. Stati: DICHIARATO, VERIFICATO (letta in un documento esaminato e datato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE (l'utente dichiara esplicitamente che quell'interazione o contenuto non c'è: nota che cita il messaggio; la skill non lo deduce).
+3. Compilare `riscontri`, collegati a una voce (`voce_id`) non NON_APPLICABILE:
+   - `testo_trovato`: nel testo fornito (`documento_id` di un documento `fornito` true, `examined` true) si legge un'informativa per quella voce; `riportato` con le parole come si leggono; VERIFICATO con `source_ref` (punto preciso) e `data_fonte` completa; testo senza data: DA_CONFERMARE con nota.
+   - `testo_non_trovato`: nel testo fornito ed esaminato non si legge un'informativa per quella voce; DA_CONFERMARE con nota (il testo può essere parziale), `riportato` null. Non è un giudizio.
+   - `presenza_dichiarata` / `assenza_dichiarata`: l'utente dichiara che un'informativa c'è o non c'è, senza fornire il testo; DICHIARATO con nota che cita il messaggio (DA_CONFERMARE se è incerto), `examined` false, `riportato` null, `documento_id` null o di un documento citato e non fornito.
+4. Elencare in `documenti` i documenti citati o forniti (testo dell'interfaccia, informativa pubblicata, condizioni d'uso, documentazione tecnica, istruzioni). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa). Documento esaminato senza data: `data_fonte` null, al massimo DA_CONFERMARE con nota.
+5. Elencare in `fonti_da_consultare` le quattro categorie: `testo_regolamento` (parte sulla trasparenza verso le persone), `linee_guida_commissione`, `codici_di_buone_pratiche` (marcatura e indicazione dei contenuti generati), `atti_ue_modificativi_o_attuativi`. Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Articoli e paragrafi compaiono solo nei campi di fonte.
+6. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o una voce MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI (anche l'id di un riscontro `testo_non_trovato`); l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+7. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/transparency-template.md) (esempio con valori inventati: [example-transparency.json](references/example-transparency.json)) e validare dalla radice del repo con `python3 scripts/validate_transparency.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
+
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: ruolo non dichiarato né letto `ai-act-operator-roles` (rinvio obbligatorio in quel caso); ambito `ai-act-scope`; categoria di rischio dichiarata `ai-act-risk-classifier`; riconoscimento delle emozioni o categorizzazione biometrica da confrontare con le fonti sui divieti `ai-act-prohibited-practices`; trasparenza verso i deployer di un sistema ad alto rischio `ai-act-high-risk-controls`; modelli di uso generale `ai-act-gpai`; date di applicazione `ai-act-deadlines` (questa skill non calcola date). Informative privacy, tutela dei consumatori e diritto d'autore sui contenuti sono fuori dal catalogo: `not_covered`.
+
+## Rifiuti
+In `refused`: decisione su quali obblighi di trasparenza si applicano, a chi o da quando; applicazione di un'eccezione (contenuto artistico, satirico, uso autorizzato per legge, evidenza dal contesto); giudizio su un'informativa necessaria, sufficiente o corretta; redazione o pubblicazione dell'informativa per conto dell'utente; parere legale; garanzia; richiesta di segnare VERIFICATO un'informativa detta solo in chat; calcolo di date di applicazione.
+
+## Output
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `sistema`, `ruolo_dichiarato`, `contesto_uso`, `voci`, `riscontri`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/transparency-template.md). Accanto al JSON una sintesi leggibile: il registro delle voci con tipo, canale e stato, i riscontri di informativa, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per una voce di cui l'utente dichiara l'assenza.
+
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio); DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota (per un fatto anche il dato `null`; per una voce la `descrizione` resta, perché identifica la voce); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
+
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `sistema`, `ruolo_dichiarato` o `contesto_uso` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: registro vuoto o con voci da confermare o in conflitto, voci senza un riscontro letto o dichiarato, riscontri da confermare (anche `testo_non_trovato`), documenti non esaminati, fonti non incollate, domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, almeno una voce e ogni voce DICHIARATO, VERIFICATO o NON_APPLICABILE, per ogni voce non NON_APPLICABILE almeno un riscontro VERIFICATO o DICHIARATO (anche un'assenza dichiarata) e nessun riscontro aperto, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che il registro è chiuso, non che l'informativa sia dovuta, sufficiente o corretta.
+
+## Guardrail
+- Formule ammesse perché non concludono: la descrizione di una voce con le parole dell'utente («chat scritta con i clienti»); in `riportato` le parole dell'informativa come si leggono nel testo fornito (anche con «deve» o «obbligo», perché sono citate); il nome del tema in una descrizione di fonte («parte sulla trasparenza verso le persone»); nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («decisione sugli obblighi di trasparenza»); in una domanda aperta («Quale testo vede il cliente all'apertura della chat?»), mai una domanda chiusa che propone la decisione («Dovete avvisare gli utenti?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento, mai quella in cui l'utente lo incolla.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata e da `riportato`: «l'obbligo si applica / non si applica», «siete tenuti all'informativa», «esente dall'obbligo», «informativa necessaria / sufficiente / corretta / obbligatoria», «basta un avviso», «non serve l'etichetta», conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, garanzie, punteggi, importi, date di applicazione; articoli e paragrafi fuori dai campi di fonte; campi come `obbligo`, `necessaria`, `dovuta`, `esente`, `applicabile`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza, tipi e fonti di ogni voce, collegamento fra riscontri, voci e documenti, rinvio obbligatorio quando il ruolo non è noto, domande, rifiuti ed esito, e in modo euristico l'assenza di decisioni sugli obblighi, di giudizi sull'informativa, norme e termini. Non verifica che le voci siano tutte quelle del sistema, che i testi riportati siano fedeli né la correttezza giuridica. Per ogni decisione sugli obblighi serve un professionista abilitato. Nessuna pubblicazione, modifica di interfacce, notifica o contatto con autorità o terzi.
 
 ## Fonti ufficiali di partenza
 - [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
-- [Legge italiana 132/2025, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
 
-Le URL sono punti di partenza: verificare consolidamento, aggiornamenti e decorrenza al momento dell'uso.
+Categorie da consultare: testo vigente del regolamento (parte sulla trasparenza verso le persone), orientamenti della Commissione, codici di buone pratiche sulla marcatura e sull'indicazione dei contenuti generati, atti dell'Unione che modificano o attuano il regolamento. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

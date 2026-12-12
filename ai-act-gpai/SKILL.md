@@ -1,38 +1,64 @@
 ---
 name: ai-act-gpai
-description: Distinguere provider di modello GPAI da provider di sistema e gli obblighi specifici dei modelli con rischio sistemico.
+description: Preparare il registro dei fatti dichiarati dall'utente o letti in un documento su un modello di IA (fornitore, modalità di rilascio, documentazione, policy sul diritto d'autore, sintesi dei dati di addestramento) con stato, documenti e fonti da consultare, senza qualificare il modello come modello di uso generale o con rischio sistemico e senza soglie di calcolo a memoria.
 ---
 
-# Modelli GPAI e rischio sistemico
+# Modelli di uso generale: registro dei fatti sul modello
 
-## Competenza e criterio di attivazione
-Distinguere provider di modello GPAI da provider di sistema e gli obblighi specifici dei modelli con rischio sistemico. Attivare quando viene richiesta questa specifica analisi per AI Act; non sostituire altre skill su temi distinti.
+## Obiettivo
+Ordinare ciò che serve a chi dovrà valutare la posizione di un modello di IA rispetto alle regole sui modelli di uso generale: il soggetto, il modello, il ruolo del soggetto rispetto al modello **come dichiarato o letto**, e i **fatti sul modello** (fornitore, modalità di rilascio, documentazione, policy sul diritto d'autore, sintesi dei dati di addestramento, altri fatti) **come dichiarati dall'utente o letti in un documento esaminato**, ciascuno con stato, documenti collegati e fonti da consultare. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_gpai.py`.
 
-## Input necessari
-Descrizione del modello, modalità di distribuzione, documentazione, capacità e ruolo. Chiedere soltanto dati essenziali mancanti; non presumere fatti, ruolo, categoria o giurisdizione.
+La skill **non qualifica**: non dice se il modello è un modello di uso generale, se presenta un rischio sistemico, se supera una soglia, se una licenza libera esonera da qualcosa, né quali obblighi spettano a chi. **Non riporta soglie né valori di calcolo a memoria**: un valore compare solo come si legge in una fonte esaminata (campi di fonte). Non decide il ruolo: se non è dichiarato o letto, la scheda è bloccata e rinvia a `ai-act-operator-roles`. Non dà pareri né garanzie e non sostituisce un professionista abilitato. Chi chiede «il nostro modello è a rischio sistemico?» riceve un rifiuto scritto (`refused`) e il registro con le fonti da consultare.
 
-## Metodo
-1. Identificare domanda, destinatario, finalità, giurisdizione e data di riferimento.
-2. Recuperare il testo normativo ufficiale vigente alla data, distinguendo fonte vincolante, linee guida e interpretazioni.
-3. Distinguere provider di modello GPAI da provider di sistema e gli obblighi specifici dei modelli con rischio sistemico. Trattare ogni condizione applicativa, esclusione, deroga ed eventuale regime transitorio separatamente.
-4. Mappare ogni affermazione rilevante a un articolo, una prova o una lacuna esplicita; segnalare conflitti tra fonti.
-5. Produrre il documento previsto, riportando ciò che è verificato e ciò che richiede conferma umana.
+Attivare quando l'utente vuole raccogliere i fatti su un modello che sviluppa, distribuisce o integra. Non attivare per la classificazione di un sistema o per la trasparenza verso le persone (vedi Rinvii).
 
-## Regole specifiche
-Capo V, articoli 51-56; distinguere obblighi comuni, sistemici e deroghe effettive.
+## Input
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: chi svolge un compito si indica per funzione.
 
-## Output atteso
-Mappa obblighi/documentazione e incertezze sulla qualificazione. Ogni rilievo deve avere: fatto o ipotesi, fonte/articolo, data/versione della fonte, evidenza disponibile, gap e azione solo proposta. Inserire se pertinente una tabella degli obblighi con soggetto responsabile e scadenza verificata.
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `modello`: basta il nome del modello o una descrizione minima con le parole dell'utente o letta in un documento fornito («il modello linguistico che abbiamo addestrato», «il modello di un fornitore che integriamo nel nostro assistente»). MANCANTE solo se non è nominato alcun modello.
+- `ruolo_dichiarato`: basta la relazione con il modello detta dall'utente, con un'etichetta di lavoro: `fornitore_del_modello` (lo sviluppa o lo fa sviluppare e lo distribuisce), `fornitore_a_valle` (lo integra in un proprio sistema), `rappresentante_autorizzato`, `deployer` (usa un sistema che lo integra). La skill non lo deduce dai fatti; se manca o è incerto: MANCANTE o DA_CONFERMARE, domanda e rinvio a `ai-act-operator-roles`.
 
-## Limiti e sicurezza
-Non inventare contenuti normativi, valori soglia, basi giuridiche, interpretazioni dell'autorità o certificazioni. Non concludere automaticamente conformità/non conformità; distinguere esame preliminare da decisione legale. Non trattare dati personali reali se non necessari e non avviare notifiche, registrazioni, aggiornamenti di sistemi o altre azioni esterne.
+Regola sul perimetro: un modello specifico richiamato dall'utente, anche senza nome, apre la voce `modello` con le sue parole e non blocca; un insieme non identificato («i modelli che usiamo») o una richiesta di soli pareri senza oggetto («quali obblighi hanno i modelli GPAI?») non apre voci: `modello` MANCANTE ed esito BLOCCATO_DA_DATI.
+
+## Procedura
+1. Registrare i tre fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO. Se il ruolo non è noto, aggiungere il rinvio testuale a `ai-act-operator-roles`.
+2. Compilare `fatti_modello`, una voce per ciascun elemento: `fornitore_del_modello`, `modalita_di_rilascio`, `documentazione_del_modello`, `policy_sul_diritto_d_autore`, `sintesi_dei_dati_di_addestramento` (più voci `altro` per altri fatti dichiarati o letti). Per ciascuna: `fatto` con le parole dell'utente o del documento, `documenti_ids`, `fonti_ids` (almeno una fonte da consultare). Stati: DICHIARATO (nota che cita il messaggio), VERIFICATO (letto in un documento fornito, esaminato e datato: `documenti_ids` con almeno un documento `fornito` true), DA_CONFERMARE (l'utente è incerto, chat e documento divergono, documento senza data), CONFLITTO_FONTI (due documenti esaminati divergono), MANCANTE (nulla di dichiarato né letto), NON_APPLICABILE (l'utente dichiara esplicitamente che quel fatto non c'è nel suo caso, per esempio «il modello non è distribuito a terzi»: nota che cita il messaggio; la skill non lo deduce né ne trae conseguenze). Una designazione o una notifica riferita dall'utente si riporta come detta solo in una voce `altro`, senza nominare la qualificazione: la skill non la valuta.
+3. Elencare in `documenti` i documenti citati o forniti (scheda del modello, documentazione del modello, policy sul diritto d'autore, sintesi dei dati di addestramento, licenza, condizioni d'uso). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa). Documento esaminato senza data: `data_fonte` null, al massimo DA_CONFERMARE con nota.
+4. Elencare in `fonti_da_consultare` le quattro categorie: `testo_regolamento` (parte sui modelli di uso generale), `linee_guida_commissione` (anche il modello per la sintesi dei dati di addestramento), `codici_di_buone_pratiche`, `atti_ue_modificativi_o_attuativi` (anche gli atti che aggiornano criteri e soglie). Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Articoli, soglie e valori di calcolo compaiono solo nei campi di fonte, come si leggono nel testo incollato.
+5. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto o una voce MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI; l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+6. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/gpai-template.md) (esempio con valori inventati: [example-gpai.json](references/example-gpai.json)) e validare dalla radice del repo con `python3 scripts/validate_gpai.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
+
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: ruolo non dichiarato né letto `ai-act-operator-roles` (rinvio obbligatorio in quel caso); ambito `ai-act-scope`; classificazione di un sistema che integra il modello `ai-act-risk-classifier`; indicazione dei contenuti generati verso le persone `ai-act-transparency`; incidenti gravi `ai-act-monitoring-incidents`; vigilanza e autorità `ai-act-enforcement`; date di applicazione `ai-act-deadlines` (questa skill non calcola date). Diritto d'autore nel merito, licenze software e protezione dei dati personali sono fuori dal catalogo: `not_covered`.
+
+## Rifiuti
+In `refused`: qualificazione del modello come modello di uso generale o con rischio sistemico; confronto con soglie o calcolo di valori; esonero o esenzione per licenza libera o per altro motivo; decisione su quali obblighi spettano a chi; giudizio sulla documentazione, sulla policy o sulla sintesi; redazione della sintesi o della policy per conto dell'utente; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat; calcolo di date di applicazione.
+
+## Output
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `modello`, `ruolo_dichiarato`, `fatti_modello`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/gpai-template.md). Accanto al JSON una sintesi leggibile: i fatti sul modello con lo stato, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA (una qualificazione non è mai un'ipotesi della skill); PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un fatto di cui l'utente dichiara l'assenza.
+
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio); DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota e il dato `null` (per un fatto sul modello: `fatto` null); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
+
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `modello` o `ruolo_dichiarato` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: fatti sul modello non dichiarati né letti, da confermare o in conflitto, documenti non esaminati, fonti non incollate, domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, i cinque elementi (e le voci `altro`) DICHIARATO, VERIFICATO o NON_APPLICABILE, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che il registro è chiuso, non che il modello abbia una qualificazione né che i suoi documenti bastino.
+
+## Guardrail
+- Formule ammesse perché non concludono: il fatto con le parole dell'utente o del documento («pesi scaricabili con la licenza indicata nella scheda»); il nome del tema in una descrizione di fonte («parte sui modelli di uso generale»); nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («qualificazione di rischio sistemico», «confronto con le soglie di calcolo»); soglie, valori di calcolo e qualificazioni solo nei campi di fonte, come si leggono nel testo incollato; in una domanda aperta («Quale documento descrive le modalità di rilascio?»), mai una domanda chiusa che propone la qualificazione («Il modello è di uso generale?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento, mai quella in cui l'utente lo incolla; in `riportato` di una fonte in conflitto ciò che il documento scrive.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «è / non è un modello di uso generale», qualunque menzione di «rischio sistemico», «soglia», «FLOP» o valori di calcolo in notazione esponenziale, «open source quindi esente», «esonerato dalla documentazione», conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, obblighi, garanzie, punteggi, importi, date di applicazione; articoli fuori dai campi di fonte; campi come `rischio_sistemico`, `soglia`, `flop`, `esenzione`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, una voce per elemento, rinvio obbligatorio quando il ruolo non è noto, domande, rifiuti ed esito, e in modo euristico l'assenza di qualificazioni del modello, di riferimenti al rischio sistemico, a soglie e a valori di calcolo, norme e termini. Non verifica che i documenti dicano quanto riportato, che i fatti siano tutti quelli rilevanti né la correttezza giuridica. Per ogni qualificazione del modello serve un professionista abilitato. Nessuna notifica, pubblicazione o contatto con autorità o terzi.
 
 ## Fonti ufficiali di partenza
 - [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
-- [Legge italiana 132/2025, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
 
-Le URL sono punti di partenza: verificare consolidamento, aggiornamenti e decorrenza al momento dell'uso.
+Categorie da consultare: testo vigente del regolamento (parte sui modelli di uso generale, con i relativi allegati), orientamenti della Commissione e modello per la sintesi dei dati di addestramento, codice di buone pratiche per i modelli di uso generale, atti dell'Unione che modificano o attuano il regolamento. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

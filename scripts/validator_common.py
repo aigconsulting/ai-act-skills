@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
-"""Regole comuni dei validatori delle schede di lavoro del lotto 1 (solo libreria standard).
+"""Regole comuni dei validatori delle schede di lavoro dei lotti 1 e 2 (solo libreria standard).
 
 Non è un comando: è importato da validate_scope.py, validate_operator_roles.py,
-validate_risk_classifier.py e validate_prohibited_practices.py. È una copia autonoma, adattata, di
+validate_risk_classifier.py, validate_prohibited_practices.py (lotto 1) e da validate_high_risk_controls.py,
+validate_conformity.py, validate_transparency.py, validate_gpai.py (lotto 2). È una copia autonoma, adattata, di
 regole nate in un altro catalogo: nessun import fra repo.
+
+Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
+lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
+pratiche; nomi di procedure e documenti ammessi come nomi (`allowed_names` di check_forbidden, per esempio
+«dichiarazione UE di conformità»); registri a voci fisse con documenti e fonti collegati (check_register); rinvio
+testuale obbligatorio quando manca un prerequisito che appartiene a un'altra skill (require_rinvio).
 
 Raccoglie: il vocabolario skills-core 0.4.0 (stati ed esiti); il rifiuto dei segnaposto (solo sul
 valore INTERO del campo); la coerenza fra stato ed evidenza (VERIFICATO solo con fonte esaminata e
@@ -47,7 +54,16 @@ QUESTION_KEYS = {"id", "text", "resolves"}
 SOURCE_TEXT_KEYS = {"source_ref", "riferimento_fonte", "riportato"}
 # Fonti da consultare: categorie comuni alle quattro skill (ciascuna ne sceglie un sottoinsieme).
 FONTE_CATEGORIES = {"testo_regolamento", "linee_guida_commissione", "atti_ue_modificativi_o_attuativi",
-                    "normativa_nazionale", "normativa_armonizzazione_ue"}
+                    "normativa_nazionale", "normativa_armonizzazione_ue",
+                    # lotto 2
+                    "norme_armonizzate_o_specifiche_comuni", "codici_di_buone_pratiche"}
+# Etichette di lavoro comuni (lotto 2): ruolo e categoria SOLO come dichiarati dall'utente o letti in un documento esaminato.
+RUOLI = {"fornitore", "deployer", "importatore", "distributore", "rappresentante_autorizzato"}  # come in ai-act-operator-roles
+CATEGORIE_ALTO_RISCHIO = {"alto_rischio_componente_o_prodotto", "alto_rischio_ambito_d_uso"}  # come in ai-act-risk-classifier
+# Nomi di procedure e documenti che contengono «conformità»: ammessi come NOMI (check_forbidden, allowed_names);
+# «è conforme», «siete conformi», «conformità raggiunta» restano rifiutati.
+CONFORMITY_NAMES = (r"\b(?:valutazion\w+|dichiarazion\w+|procedur\w+)\s+(?:ue\s+|ce\s+)?(?:di|della|delle|dell')\s*conformità\b",
+                    r"\bmarcatur\w+\s+ce(?:\s+di\s+conformità)?\b")
 
 FORBIDDEN_KEY_PARTS = ("conform", "certific", "parere", "opinion", "conclusion", "verdett", "classific", "qualific",
                        "complian", "sanzion", "importo", "stima", "probabil", "punteggio", "score", "rating",
@@ -141,6 +157,7 @@ INDEX_ONLY_RE = re.compile(r"\b(solo|soltanto|esclusivamente|unicamente|limitat\
 INDEX_REF_RE = re.compile(r"\b(intestazion\w*|indic[ei]|sommari\w*|frontespizio)\b", re.I)
 TEXT_POINT_RE = re.compile(r"\b(punt[oi]|sezion[ei]|clausol[ae]|paragraf[oi]|par\.|articol[oi]|art\.|pagin[ae]|pag\.|righ[ea]|"
                            r"colonn[ae]|capitol[oi]|allegat[oi])\s*\d|§\s*\d", re.I)
+SKILL_NAME_RE = re.compile(r"\bai-act-[a-z]+(?:-[a-z]+)*\b")
 LINK_RE = re.compile(r"https?://|\]\(|\.md\b|\.\./|www\.", re.I)
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 PARTIAL_RE = re.compile(r"^\d{4}(-\d{2})?$")
@@ -260,9 +277,11 @@ OPEN_QUESTION_RE = re.compile(r"^\s*(chi|quale|quali|qual|come|dove|quando|che c
                               r"a quale|a chi|di quale|su quale)\b", re.I)
 
 
-def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_checks=()):
+def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_checks=(), allowed_names=()):
     """Campi e formule di conclusione, parere, punteggio, importo; norme, termini e dati personali fuori posto.
-    `extra_text_checks`: funzioni (path, testo) -> messaggio|None, applicate ai testi non citati."""
+    `extra_text_checks`: funzioni (path, testo) -> messaggio|None, applicate ai testi non citati.
+    `allowed_names`: espressioni di nomi di procedure o documenti tolte dal testo prima dei controlli sulle formule
+    (non prima di quelli su norme, termini e dati personali)."""
     errs = []
     key_parts = FORBIDDEN_KEY_PARTS + tuple(extra_key_parts)
     for path, key, _ in walk(doc):
@@ -277,7 +296,10 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         if _is_quoted(path):
             continue
         refusal = _is_refusal_text(path)
-        s_assert = ADVICE_NOUN_RE.sub(" ", s) if refusal else s
+        s_named = SKILL_NAME_RE.sub(" ", s)  # il nome di una skill («ai-act-conformity») non è una formula
+        for rx in allowed_names:
+            s_named = re.sub(rx, " ", s_named, flags=re.I)
+        s_assert = ADVICE_NOUN_RE.sub(" ", s_named) if refusal else s_named
         if _is_question(path) and not QUESTION_DUTY_RE.search(s):
             s_assert = QUESTION_SCOPE_MODAL_RE.sub(" ", s_assert)
         # Nei motivi e nei temi di `refused`/`not_covered` si nomina la richiesta rifiutata («giudizio su una pratica vietata»,
@@ -286,7 +308,7 @@ def check_forbidden(doc, extra_key_parts=(), extra_assertive=(), extra_text_chec
         rules = ASSERTIVE if (open_q or refusal) else ASSERTIVE + merit
         hit = next((rx for rx in rules if re.search(rx, s_assert, re.I)), None)
         if hit is None and not refusal:
-            s_words = TOPIC_NAME_RE.sub(" ", s) if _is_referral_reason(path) else s
+            s_words = TOPIC_NAME_RE.sub(" ", s_named) if _is_referral_reason(path) else s_named
             hit = next((rx for rx in JUDGEMENT_WORDS if re.search(rx, s_words, re.I)), None)
         if hit:
             errs.append(f"formula di conclusione sul merito, parere, garanzia, punteggio, importo o data di applicazione "
@@ -515,6 +537,63 @@ def check_documenti(items, categories, errs):
         if e.get("fornito") is False and (st == "VERIFICATO" or e.get("examined") is True):
             errs.append(f"{lab}: documento citato e non fornito: non può essere esaminato né VERIFICATO")
     return unique_ids(items, "documenti", errs)
+
+
+def doc_index(docs):
+    """{id: documento} dei documenti citati o forniti."""
+    return {d["id"]: d for d in docs if isinstance(d, dict) and isinstance(d.get("id"), str)}
+
+
+def check_documenti_ids(item, docs, label, errs):
+    """`documenti_ids` di una voce: id di `documenti`; una voce esaminata poggia su almeno un documento FORNITO
+    (un documento citato e non fornito non si esamina)."""
+    ids = item.get("documenti_ids")
+    if not isinstance(ids, list) or any(not isinstance(x, str) for x in ids):
+        errs.append(f"{label}: documenti_ids deve essere un elenco di id di documenti (anche vuoto)")
+        return
+    for x in ids:
+        if x not in docs:
+            errs.append(f"{label}: documenti_ids '{x}' non è l'id di una voce di documenti")
+    if item.get("examined") is True and not any(docs.get(x, {}).get("fornito") is True for x in ids):
+        errs.append(f"{label}: voce esaminata: documenti_ids indica almeno un documento fornito (un documento citato e non "
+                    "fornito non si esamina)")
+
+
+def check_register(items, *, coll, kind_key, kinds, text_key, by_id, docs, errs, operational, repeatable=(),
+                   statuses=ITEM_STATUSES, extra_keys=frozenset(), label="voce"):
+    """Registro a voci con etichetta di lavoro (`kind_key` in `kinds`), testo con le parole dell'utente o del documento
+    (`text_key`, null se non noto), `documenti_ids`, `fonti_ids` (almeno una fonte da consultare) e META.
+    Una voce per etichetta (salvo `repeatable`); nella scheda operativa (esito non BLOCCATO_*) una voce per ciascuna
+    etichetta non ripetibile, anche MANCANTE. Restituisce le etichette presenti."""
+    keys = {"id", kind_key, text_key, "documenti_ids", "fonti_ids"} | set(extra_keys) | META
+    seen = []
+    for i, it in enumerate(items, 1):
+        lab = f"{label} {i}"
+        if not keys_exact(it, keys, lab, errs):
+            continue
+        k = it.get(kind_key)
+        if k not in kinds:
+            errs.append(f"{lab}: {kind_key} '{k}' non ammesso (ammessi: {', '.join(sorted(kinds))})")
+        elif k not in repeatable:
+            if k in seen:
+                errs.append(f"{lab}: {kind_key} '{k}' duplicato (una voce per etichetta)")
+            seen.append(k)
+        opt_text(it.get(text_key), f"{lab}: {text_key}", errs)
+        check_meta(it, lab, errs, statuses, it.get(text_key) is not None)
+        check_documenti_ids(it, docs, lab, errs)
+        check_fonti_ids(it.get("fonti_ids"), by_id, lab, errs)
+    unique_ids(items, coll, errs)
+    if operational:
+        miss = [k for k in sorted(kinds) if k not in repeatable and k not in seen]
+        if miss:
+            errs.append(f"{coll}: la scheda operativa ha una voce per ciascuna etichetta (anche MANCANTE); mancano: " + ", ".join(miss))
+    return seen
+
+
+def require_rinvio(doc, skill, why, errs):
+    """Prerequisito che appartiene a un'altra skill e non è noto: la scheda vi rinvia per nome (solo testo)."""
+    if not any(isinstance(r, dict) and r.get("skill") == skill for r in doc.get("rinvii") or []):
+        errs.append(f"rinvii: {why}: serve un rinvio testuale a {skill}")
 
 
 REQUEST = "RICHIESTA_DOCUMENTO"  # pseudo-stato interno: documento citato e non fornito, o fonte PROPOSTA da incollare

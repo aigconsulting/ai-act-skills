@@ -25,6 +25,14 @@ jobs:
         run: python3 scripts/validate_risk_classifier.py ai-act-risk-classifier/references/example-risk-classifier.json
       - name: Validazione della scheda di esempio di ai-act-prohibited-practices
         run: python3 scripts/validate_prohibited_practices.py ai-act-prohibited-practices/references/example-prohibited-practices.json
+      - name: Validazione della scheda di esempio di ai-act-high-risk-controls
+        run: python3 scripts/validate_high_risk_controls.py ai-act-high-risk-controls/references/example-high-risk-controls.json
+      - name: Validazione della scheda di esempio di ai-act-conformity
+        run: python3 scripts/validate_conformity.py ai-act-conformity/references/example-conformity.json
+      - name: Validazione della scheda di esempio di ai-act-transparency
+        run: python3 scripts/validate_transparency.py ai-act-transparency/references/example-transparency.json
+      - name: Validazione della scheda di esempio di ai-act-gpai
+        run: python3 scripts/validate_gpai.py ai-act-gpai/references/example-gpai.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:
