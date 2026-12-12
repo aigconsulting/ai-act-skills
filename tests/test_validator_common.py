@@ -49,10 +49,22 @@ def partial(s, reason="fonti ancora da incollare e da esaminare"):
     return s
 
 
-def propose(f, note="l'utente dice nel messaggio di aver scaricato la fonte, senza incollarne il testo"):
+def propose(f, note="l'utente dice nel messaggio di aver scaricato la fonte, senza incollarne il testo", s=None):
     f.update(status="PROPOSTA", examined=False, testo_incollato=False, source_ref=None, data_fonte=None,
              riferimento_fonte=None, note=note)
+    if s is not None:
+        unread(s)
     return f["id"]
+
+
+def unread(s):
+    """ai-act-deadlines: una data letta poggia su una fonte incollata fra le sue fonti_ids; se quelle fonti tornano PROPOSTA
+    la data non è più letta (diventa mancante), come farebbe la skill."""
+    pasted = {f["id"] for f in s["fonti_da_consultare"] if f.get("testo_incollato") is True}
+    for a in s.get("adempimenti", []):
+        if a.get("data_origine") == "letta" and not pasted & set(a.get("fonti_ids", [])):
+            a.update(data=None, data_origine="mancante", testo_incollato=False, riferimento_fonte=None, status="MANCANTE",
+                     note=None, examined=False, source_ref=None, data_fonte=None, fonti=[])
 
 
 def missing(o):
@@ -188,7 +200,7 @@ class Sources(Base):
 
     def test_downloaded_source_is_proposal_and_blocks_complete(self):
         for skill, v, s in self.each():
-            propose(s["fonti_da_consultare"][0])
+            propose(s["fonti_da_consultare"][0], s=s)
             self.assertTrue(self.hit(v.validate(s), "outcome COMPLETO incompatibile"))
             partial(s)
             self.assertEqual(v.validate(s), [])
@@ -202,7 +214,7 @@ class Sources(Base):
 
     def test_reference_only_for_verified_source(self):
         for skill, v, s in self.each():
-            fid = propose(s["fonti_da_consultare"][1]); partial(s)
+            fid = propose(s["fonti_da_consultare"][1], s=s); partial(s)
             s["fonti_da_consultare"][1]["riferimento_fonte"] = "parte sul tema (a memoria)"
             self.assertTrue(self.hit(v.validate(s), "non si cita a memoria"))
 
@@ -218,7 +230,7 @@ class Questions(Base):
 
     def test_question_on_proposed_source(self):
         for skill, v, s in self.each():
-            fid = propose(s["fonti_da_consultare"][0]); partial(s)
+            fid = propose(s["fonti_da_consultare"][0], s=s); partial(s)
             s["questions"] = [{"id": "q1", "text": "Puoi incollare il testo di questa fonte con la data della versione?", "resolves": fid}]
             self.assertEqual(v.validate(s), [])
             s["questions"][0]["resolves"] = s["fonti_da_consultare"][1]["id"]
@@ -235,7 +247,7 @@ class Questions(Base):
     def test_one_question_mark_and_max_three(self):
         for skill, v, s in self.each():
             partial(s)
-            fids = [propose(f) for f in s["fonti_da_consultare"]]
+            fids = [propose(f, s=s) for f in s["fonti_da_consultare"]]
             s["questions"] = [{"id": f"q{i}", "text": "Puoi incollare il testo della fonte?", "resolves": f} for i, f in enumerate(fids[:3], 1)]
             self.assertEqual(v.validate(s), [])
             s["questions"].append({"id": "q9", "text": "Puoi incollare il testo della fonte?", "resolves": fids[3]})
@@ -245,7 +257,7 @@ class Questions(Base):
 
     def test_essentials_first(self):
         for skill, v, s in self.each():
-            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0])
+            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0], s=s)
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
             qs = [{"id": "q1", "text": "Puoi incollare il testo della fonte?", "resolves": fid},
                   {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": obj(skill)}]

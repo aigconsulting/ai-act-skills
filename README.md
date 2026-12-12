@@ -21,7 +21,7 @@ Catalogo di 16 skill per analisi documentale e normativa AI Act, con disciplina 
 | [`ai-act-governance`](ai-act-governance/SKILL.md) | Governance e alfabetizzazione AI |
 | [`ai-act-italy`](ai-act-italy/SKILL.md) | Disciplina italiana AI |
 | [`ai-act-agid-pa`](ai-act-agid-pa/SKILL.md) | Adozione IA nella PA: Linee guida AgID, strategia e assessment |
-| [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione |
+| [`ai-act-deadlines`](ai-act-deadlines/SKILL.md) | Calendario di applicazione: registro degli adempimenti con data letta in una fonte incollata (con riferimento), dichiarata dall'utente o mancante, senza date a memoria, calcoli o giudizi su ritardo e tempo utile |
 | [`ai-act-enforcement`](ai-act-enforcement/SKILL.md) | Vigilanza, autorità, canali di segnalazione e categorie di sanzioni: scheda di lavoro con fonti, senza quantificare né accertare violazioni |
 | [`ai-act-orchestrator`](ai-act-orchestrator/SKILL.md) | Orchestratore: instrada la richiesta verso le skill del repo e produce un piano di lavoro verificabile |
 
@@ -104,6 +104,7 @@ Limiti: come per i lotti precedenti, i validatori controllano forma, stati, coer
 
 Validazione degli esempi, dalla radice del repo:
 - [`ai-act-fria`](ai-act-fria/SKILL.md): `python3 scripts/validate_fria.py ai-act-fria/references/example-fria.json` ([casi di prova](ai-act-fria/references/test-cases.md))
+- [`ai-act-deadlines`](ai-act-deadlines/SKILL.md): `python3 scripts/validate_deadlines.py ai-act-deadlines/references/example-deadlines.json` ([casi di prova](ai-act-deadlines/references/test-cases.md))
 
 ## Progetto e limiti
 

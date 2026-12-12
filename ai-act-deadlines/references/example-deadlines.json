@@ -1,0 +1,183 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Registro degli adempimenti con la data letta nelle fonti incollate o dichiarata dall'utente per un assistente virtuale usato da una società; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Lince Servizi S.r.l. (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "perimetro": {
+    "value": "assistente virtuale per il servizio clienti, usato dalla società (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "ruolo_dichiarato": {
+    "value": "deployer",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "categoria_dichiarata": {
+    "value": "trasparenza",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "adempimenti": [
+    {
+      "id": "a1",
+      "tema": "alfabetizzazione",
+      "adempimento": "misure per l'alfabetizzazione del personale che usa l'assistente",
+      "data": "2027-01-15",
+      "data_origine": "letta",
+      "testo_incollato": true,
+      "riferimento_fonte": "disposizioni finali, parte sulle date di applicazione (esempio)",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1"
+      ],
+      "status": "VERIFICATO",
+      "note": "data inventata per l'esempio: nella scheda reale si riporta solo come si legge nel testo incollato",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio), disposizioni finali",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "a2",
+      "tema": "trasparenza",
+      "adempimento": "informazione alle persone che interagiscono con l'assistente",
+      "data": "2027-03-01",
+      "data_origine": "letta",
+      "testo_incollato": true,
+      "riferimento_fonte": "parte che modifica le date di applicazione (esempio)",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "VERIFICATO",
+      "note": "data inventata per l'esempio: nella scheda reale si riporta solo come si legge nel testo incollato",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio), parte sulle date",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "a3",
+      "tema": "altro",
+      "adempimento": "aggiornamento del contratto con il fornitore dell'assistente",
+      "data": "2027-06",
+      "data_origine": "dichiarata",
+      "testo_incollato": false,
+      "riferimento_fonte": null,
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1"
+      ],
+      "status": "DICHIARATO",
+      "note": "data indicata dall'utente nel messaggio del 2026-12-11 come mese e anno; inventata per l'esempio",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "piano_interno",
+      "descrizione": "piano interno degli adempimenti sull'IA della società",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "piano interno incollato dall'utente, versione approvata il 2026-11-20 (esempio)",
+      "data_fonte": "2026-11-20",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale, disposizioni finali sulle date di applicazione",
+      "testo_incollato": true,
+      "riferimento_fonte": "disposizioni finali (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "atto dell'Unione che modifica il regolamento, parte sulle date di applicazione",
+      "testo_incollato": true,
+      "riferimento_fonte": "parte sulle date (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "rettifiche del regolamento pubblicate nella Gazzetta ufficiale dell'Unione",
+      "testo_incollato": true,
+      "riferimento_fonte": "rettifiche pertinenti (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, rettifiche incollate dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "orientamenti e comunicazioni della Commissione sull'applicazione nel tempo",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezione sull'applicazione nel tempo (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-transparency",
+      "motivo": "il registro delle interazioni e dei contenuti si compila nella skill sulla trasparenza"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}
