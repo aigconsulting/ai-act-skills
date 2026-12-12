@@ -103,7 +103,8 @@ class EnforcementRouting(Rule):
         return [{"item": t, "skill": None, "status": "MANCANTE" if t in missing else status, "note": None} for t in self.MIN]
 
     def test_map_has_enforcement_without_requires(self):
-        self.assertEqual(ROUTING["ai-act-enforcement"], {"requires": [], "recommends": []})
+        self.assertEqual(ROUTING["ai-act-enforcement"]["requires"], [])
+        self.assertEqual(ROUTING["ai-act-enforcement"]["recommends"], [])
 
     def test_map_no_longer_lists_sanctions_as_not_covered(self):
         text = (ROOT / "ai-act-orchestrator" / "references" / "routing-map.md").read_text(encoding="utf-8")
@@ -266,13 +267,14 @@ class ReadyRules(Rule):
         self.assertRejected(plan, "senza prerequisito bloccante")
 
     def test_rejected_ready_depending_on_not_ready_step(self):
-        prereq = [{"item": "Ruolo non ancora noto", "skill": None, "status": "MANCANTE", "note": None}]
+        prereq = [{"item": "Sistema non ancora indicato", "skill": None, "status": "MANCANTE", "note": None}]
+        cls = step("S3", 3, "ai-act-risk-classifier"); cls["note"] = "Pronto; la scheda sui ruoli (S2) attende Q1."
         plan = simple([step("S1", 1, "ai-act-scope"),
                        step("S2", 2, "ai-act-operator-roles", ready=False, prereqs=prereq, waits=["Q1"]),
-                       step("S3", 3, "ai-act-risk-classifier", ready=True)],
-                      outcome="PARZIALE", reason="Il ruolo dell'azienda non è noto.",
-                      questions=[{"id": "Q1", "text": "Qual è il ruolo dell'azienda nella catena?"}])
-        self.assertRejected(plan, "non è pronto")
+                       cls, step("S4", 4, "ai-act-high-risk-controls", ready=True)],
+                      outcome="PARZIALE", reason="Il sistema dell'azienda non è indicato.",
+                      questions=[{"id": "Q1", "text": "Quale sistema deve coprire la scheda sui ruoli?"}])
+        self.assertRejected(plan, "un prerequisito del piano non è pronto")
 
     def test_rejected_ready_true_with_waits_for(self):
         plan = simple([step("S1", 1, "ai-act-scope", waits=["Q1"])],
@@ -358,8 +360,8 @@ class OutcomeRules(Rule):
 
     def test_parziale_needs_ready_step(self):
         p = base()
-        for s in p["steps"][:2]:
-            s["ready"] = False; s["waits_for"] = ["Q1"]
+        for s in p["steps"]:
+            s["ready"] = False; s["waits_for"] = ["Q1"]; s.pop("note", None)
             s["prerequisites"] = [{"item": "Dato non ancora fornito", "skill": None, "status": "MANCANTE", "note": None}]
         self.assertRejected(p, "almeno un passo pronto")
 
@@ -503,11 +505,11 @@ class Round1Fixes(Rule):
         self.assertIn("GDPR-skills", vrp.load_referral_repos())
 
     def test_referral_skill_null_only_unless_declared(self):
-        ref = {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": REF_NOTE}
+        ref = {"repo": "GDPR-skills", "skill": "gdpr-registro", "note": REF_NOTE}
         self.assertRejected(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref]), "non è verificabile")
         # una skill dichiarata nella mappa è ammessa
         plan = simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref])
-        self.assertEqual(vrp.validate(plan, routing=ROUTING, referral_repos={"GDPR-skills": ["gdpr-dpia"]}), [])
+        self.assertEqual(vrp.validate(plan, routing=ROUTING, referral_repos={"GDPR-skills": ["gdpr-registro"]}), [])
 
     def test_step_skill_never_null(self):
         self.assertRejected(simple([step("S1", 1, None)]), "non esiste nel repo")
@@ -544,9 +546,9 @@ class Round1Fixes(Rule):
         self.assertRejected(plan, "senza prerequisito bloccante")
 
     def test_required_prerequisite_still_blocks(self):
-        prereq = [known("ai-act-scope", "DA_CONFERMARE", "Esito riferito dall'utente a voce"),
-                  known("ai-act-operator-roles")]
-        self.assertRejected(simple([step("S1", 1, "ai-act-prohibited-practices", prereqs=prereq[:1])]), "ready=true con prerequisito")
+        prereq = [known("ai-act-operator-roles", "DA_CONFERMARE", "Ruolo riferito dall'utente con incertezza"),
+                  known("ai-act-risk-classifier")]
+        self.assertRejected(simple([step("S1", 1, "ai-act-high-risk-controls", prereqs=prereq)]), "ready=true con prerequisito")
 
     def test_map_agid_pa_requires_nothing(self):
         self.assertEqual(ROUTING["ai-act-agid-pa"]["requires"], [])
@@ -565,6 +567,157 @@ class Round1Fixes(Rule):
     def test_step_note_placeholder_rejected(self):
         s = step("S1", 1, "ai-act-scope"); s["note"] = "n.d."
         self.assertRejected(simple([s]), "note")
+
+
+MAP_FILE = ROOT / "ai-act-orchestrator" / "references" / "routing-map.md"
+
+
+def facts(*items):
+    return [{"item": i, "skill": None, "status": "DICHIARATO", "note": "Dichiarato nel messaggio dell'utente"} for i in items]
+
+
+class MapAlignedWithSkills(Rule):
+    """Mappa riallineata alle SKILL pilotate: dati bloccanti = dati essenziali, requires = rinvii obbligatori."""
+
+    def mutated(self, name, **changes):
+        r = copy.deepcopy(ROUTING); r[name].update(changes); return r
+
+    # dati bloccanti
+    def test_map_data_accepted(self):
+        self.assertEqual(vrp.check_map_data(ROUTING), [])
+
+    def test_blocking_equals_skill_essentials(self):
+        for name in vrp.repo_skills():
+            text = (ROOT / name / "SKILL.md").read_text(encoding="utf-8")
+            ess = vrp.skill_essentials(text)
+            if name == "ai-act-enforcement":
+                self.assertIsNone(ess)
+                self.assertEqual(ROUTING[name]["blocking_data"], ["subject_role", "jurisdiction", "sector", "trigger_event"])
+            else:
+                self.assertEqual(ROUTING[name]["blocking_data"], ess, name)
+
+    def test_rejected_blocking_not_equal_to_essentials(self):
+        r = self.mutated("ai-act-scope", blocking_data=["soggetto", "sistema", "mercato", "finalita"],
+                         non_blocking_data=["stabilimento"])
+        self.assertTrue(any("bloccanti = essenziali" in e for e in vrp.check_map_data(r)))
+        r = self.mutated("ai-act-fria", blocking_data=["soggetto", "sistema", "processo", "ruolo_dichiarato"],
+                         non_blocking_data=["periodo_uso"])
+        self.assertTrue(any("bloccanti = essenziali" in e for e in vrp.check_map_data(r)))
+
+    def test_rejected_data_not_named_by_skill(self):
+        r = self.mutated("ai-act-scope", non_blocking_data=["finalita", "date"])
+        self.assertTrue(any("che la SKILL non nomina" in e for e in vrp.check_map_data(r)))
+
+    def test_rejected_malformed_data_lists(self):
+        for changes, frag in (({"blocking_data": []}, "almeno un dato bloccante"),
+                              ({"non_blocking_data": "finalita"}, "non_blocking_data deve"),
+                              ({"non_blocking_data": ["mercato"]}, "sia bloccante sia non bloccante"),
+                              ({"extra": 1}, "chiavi non previste")):
+            r = self.mutated("ai-act-scope", **changes)
+            self.assertTrue(any(frag in e for e in vrp.check_map_data(r)), (changes, vrp.check_map_data(r)))
+
+    # tabella = blocco JSON
+    def test_table_matches_json(self):
+        self.assertEqual(vrp.check_table(MAP_FILE.read_text(encoding="utf-8"), ROUTING), [])
+
+    def test_rejected_table_out_of_sync(self):
+        text = MAP_FILE.read_text(encoding="utf-8")
+        r = self.mutated("ai-act-gpai", requires=[])
+        self.assertTrue(any("ai-act-gpai requires" in e for e in vrp.check_table(text, r)))
+        r = self.mutated("ai-act-deadlines", blocking_data=["soggetto", "perimetro", "categoria_dichiarata"],
+                         non_blocking_data=["ruolo_dichiarato"])
+        errs = vrp.check_table(text, r)
+        self.assertTrue(any("ai-act-deadlines dati bloccanti" in e for e in errs))
+        self.assertTrue(any("ai-act-deadlines dati non bloccanti" in e for e in errs))
+        row = [l for l in text.splitlines() if "[`ai-act-italy`]" in l and l.startswith("| ")][0]
+        self.assertTrue(any("manca la riga di 'ai-act-italy'" in e for e in vrp.check_table(text.replace(row + "\n", ""), ROUTING)))
+
+    # requires = rinvii obbligatori su dati essenziali
+    def test_requires_follow_mandatory_referrals(self):
+        roles, cls = "ai-act-operator-roles", "ai-act-risk-classifier"
+        self.assertEqual(ROUTING["ai-act-high-risk-controls"]["requires"], [roles, cls])
+        self.assertEqual(ROUTING["ai-act-conformity"]["requires"], [roles, cls])
+        for name in ("ai-act-gpai", "ai-act-transparency", "ai-act-monitoring-incidents"):
+            self.assertEqual(ROUTING[name]["requires"], [roles], name)
+        for name in ("ai-act-fria", "ai-act-deadlines"):
+            self.assertEqual(ROUTING[name]["requires"], [], name)
+            self.assertIn(roles, ROUTING[name]["recommends"])
+        self.assertIn(cls, ROUTING["ai-act-deadlines"]["recommends"])
+        self.assertFalse(any("ai-act-scope" in r["requires"] for r in ROUTING.values()))
+
+    def test_accepted_high_risk_with_declared_role_and_category_without_scope(self):
+        prereqs = [known("ai-act-operator-roles"), known("ai-act-risk-classifier")]
+        self.assertValid(simple([step("S1", 1, "ai-act-high-risk-controls", prereqs=prereqs)]))
+
+    def test_rejected_high_risk_without_declared_category(self):
+        self.assertRejected(simple([step("S1", 1, "ai-act-high-risk-controls", prereqs=[known("ai-act-operator-roles")])]),
+                            "prerequisito 'ai-act-risk-classifier' né nel piano né dichiarato")
+
+    def test_accepted_fria_and_deadlines_ready_without_role(self):
+        fria = step("S1", 1, "ai-act-fria", prereqs=facts("Soggetto: un comune", "Sistema: programma che ordina le domande",
+                                                       "Processo: istruttoria delle domande di sussidio"))
+        self.assertValid(simple([fria]))
+        dl = step("S1", 1, "ai-act-deadlines", prereqs=facts("Soggetto: organizzazione dell'utente", "Perimetro: assistente clienti"))
+        self.assertValid(simple([dl]))
+
+    def test_scope_not_ready_does_not_block_others_but_needs_note(self):
+        q = [{"id": "Q1", "text": "In quali Paesi il sistema è usato?"}]
+        scope = step("S1", 1, "ai-act-scope", ready=False, waits=["Q1"], prereqs=[
+            {"item": "Mercato del sistema", "skill": None, "status": "DA_CONFERMARE", "note": "Sede indicata come solo indizio"}])
+        roles = step("S2", 2, "ai-act-operator-roles", prereqs=facts("Soggetto e sistema dichiarati"))
+        plan = simple([scope, roles], outcome="PARZIALE", reason="Il mercato è solo un indizio da confermare.", questions=q)
+        self.assertRejected(plan, "serve `note`")
+        roles["note"] = "Pronto; la scheda sull'ambito (S1) attende Q1."
+        self.assertValid(plan)
+
+    # passo compagno: ai-act-italy con ambito PA -> ai-act-agid-pa
+    def italy(self, item):
+        return step("S1", 1, "ai-act-italy", prereqs=facts("Soggetto: organizzazione dell'utente", "Stato membro: Italia", item))
+
+    def test_italy_companion_in_map(self):
+        self.assertEqual([c["skill"] for c in ROUTING["ai-act-italy"]["companions"]], ["ai-act-agid-pa"])
+
+    def test_accepted_italy_with_pa_and_agid_pa(self):
+        pa = step("S2", 2, "ai-act-agid-pa", prereqs=facts("Soggetto: un comune", "Pubblica amministrazione italiana dichiarata",
+                                                           "Perimetro: assistente dello sportello"))
+        self.assertValid(simple([self.italy("Ambito: pubblica amministrazione, sportello"), pa]))
+
+    def test_rejected_italy_with_pa_without_agid_pa(self):
+        self.assertRejected(simple([self.italy("Ambito: pubblica amministrazione, sportello")]), "serve anche il passo 'ai-act-agid-pa'")
+
+    def test_accepted_italy_without_pa(self):
+        self.assertValid(simple([self.italy("Ambito: lavoro, strumenti usati con i dipendenti")]))
+
+    def test_rejected_malformed_companions(self):
+        for comps, frag in (([{"skill": "ai-act-inesistente", "when_terms": ["x"]}], "non mappata"),
+                            ([{"skill": "ai-act-agid-pa", "when_terms": []}], "almeno un termine"),
+                            ([{"skill": "ai-act-agid-pa"}], "solo 'skill' e 'when_terms'")):
+            r = self.mutated("ai-act-italy", companions=comps)
+            self.assertTrue(any(frag in e for e in vrp.check_map_data(r)), comps)
+
+    # rinvii esterni dichiarati dalle skill: solo testo
+    def test_external_referrals_declared_by_skills(self):
+        repos = vrp.load_referral_repos()
+        self.assertEqual(repos["GDPR-skills"], ["gdpr-dpia"])
+        self.assertIn("design-italia-skills", repos)
+        ref = {"repo": "GDPR-skills", "skill": "gdpr-dpia", "note": REF_NOTE}
+        self.assertValid(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref]))
+        ref = {"repo": "design-italia-skills", "skill": None, "note": "Progettazione dei servizi per i cittadini, altro repo AIG."}
+        self.assertValid(simple([], outcome="PARZIALE", reason="Solo un rinvio ad altro repo.", referrals=[ref]))
+        self.assertRejected(simple([step("S1", 1, "gdpr-dpia")]), "non esiste nel repo")
+
+    def test_rejected_referral_skill_not_declared_by_any_skill(self):
+        errs = vrp.check_referral_repos({"GDPR-skills": ["gdpr-registro"]})
+        self.assertTrue(any("nessuna SKILL del repo dichiara" in e for e in errs))
+        self.assertEqual(vrp.check_referral_repos({"design-italia-skills": []}), [])
+
+    # descrizioni dei temi senza contenuto normativo a memoria
+    def test_no_national_law_as_fact_in_map_and_skill(self):
+        skill = (ROOT / "ai-act-orchestrator" / "SKILL.md").read_text(encoding="utf-8")
+        body = skill.split("## Fonti ufficiali di partenza")[0]
+        for text in (MAP_FILE.read_text(encoding="utf-8"), body):
+            self.assertNotIn("132/2025", text)
+        self.assertIn("disciplina italiana dichiarata", MAP_FILE.read_text(encoding="utf-8").lower())
 
 
 class Structure(Rule):
