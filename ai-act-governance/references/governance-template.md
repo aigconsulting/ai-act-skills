@@ -1,0 +1,54 @@
+# Modello di scheda di lavoro: fatti di governance dell'IA
+
+La scheda è un file JSON validato con `python3 scripts/validate_governance.py scheda.json` (dalla radice del repo). Tutte le chiavi sono obbligatorie; ciò che l'utente non fornisce è `null` (mai «non indicato», «n.d.», «TBD», «da definire», «ignoto», «unknown», «-»): il rifiuto dei segnaposto vale per il valore intero del campo. Nessun dato personale: ruoli per funzione, formazione per gruppi di personale. La scheda non contiene giudizi, punteggi, livelli di maturità né priorità.
+
+## Livello superiore
+
+| Campo | Contenuto |
+| --- | --- |
+| `scheda_version` | `"1.0"` |
+| `request_summary` | Sintesi o citazione della richiesta (qui si può citare la domanda dell'utente così com'è) |
+| `outcome`, `outcome_reason` | `COMPLETO`, `PARZIALE`, `BLOCCATO_DA_DATI`, `BLOCCATO_DA_FONTI`; motivo (almeno 15 caratteri) se non COMPLETO, altrimenti `null` |
+| `soggetto`, `perimetro` | Fatti essenziali (testo o `null`); vedi «che cosa basta» nella SKILL |
+| `elementi_governance`, `sistemi` | Registri, vedi sotto |
+| `documenti`, `fonti_da_consultare`, `questions` | Elenchi, vedi sotto |
+| `rinvii`, `not_covered`, `refused` | Elenchi (anche vuoti) |
+
+## Fatto
+`value`, `status`, `note`, `examined`, `source_ref`, `data_fonte`, `fonti`. Stati: VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI.
+- DICHIARATO: `examined` false, `data_fonte` null, nota che cita il messaggio e la data. Mai VERIFICATO da una dichiarazione in chat.
+- VERIFICATO: `examined` true, `source_ref`, `data_fonte` completa (data del documento, non del messaggio).
+- Documento esaminato senza data: `data_fonte` null, al massimo DA_CONFERMARE (o NON_VERIFICABILE) con nota.
+- MANCANTE: `value` null. DA_CONFERMARE, NON_VERIFICABILE: `value` null e nota. CONFLITTO_FONTI: `value` null, nota, `fonti` con almeno due voci `{source_ref, examined: true, data_fonte, riportato}` distinte.
+
+## `elementi_governance[]`
+`id`, `elemento`, `fatto` (testo o `null`), `documenti_ids`, `fonti_ids`, più i campi di stato e fonte. Stati: quelli del fatto più NON_APPLICABILE.
+- `elemento` (etichette di lavoro): `inventario_dei_sistemi`, `ruoli_interni`, `alfabetizzazione`, `politica_d_uso`, `gestione_delle_modifiche`, `altro`. Nella scheda operativa (esito non BLOCCATO_*) una voce per ciascun elemento tranne `altro` (facoltativo e ripetibile).
+- `fatto`: ciò che l'utente dichiara o che si legge nel documento, con le sue parole; mai un giudizio. `null` con MANCANTE, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
+- VERIFICATO: `documenti_ids` con almeno un documento `fornito` true. NON_APPLICABILE: l'utente dichiara che l'elemento non c'è; nota che cita il messaggio.
+
+## `sistemi[]`
+`id`, `descrizione`, `uso` (testo o `null`), `ruolo_dichiarato` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato` o `null`), `documenti_ids`, `fonti_ids`, più i campi di stato e fonte. Stati: VERIFICATO, DICHIARATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI. La descrizione resta in ogni stato; il ruolo è solo dichiarato o letto.
+
+## `documenti[]`
+`id`, `categoria` (`inventario`, `politica_interna`, `piano_di_formazione`, `riepilogo_formazione`, `atto_organizzativo`, `altro`), `descrizione` (del documento, non il contenuto), `fornito`, più i campi di stato e fonte. Stati: VERIFICATO, DICHIARATO, MANCANTE, DA_CONFERMARE, NON_VERIFICABILE.
+- Citato e non fornito: `fornito` false, `examined` false, di solito DICHIARATO, mai VERIFICATO; una domanda può chiederne il testo.
+- Fornito: `examined` true; VERIFICATO con data completa, altrimenti DA_CONFERMARE o NON_VERIFICABILE con nota. Solo intestazione, indice o sommario: al massimo DA_CONFERMARE.
+
+## `fonti_da_consultare[]`
+Categorie: `testo_regolamento`, `linee_guida_commissione`, `atti_ue_modificativi_o_attuativi` (anche più voci per categoria). Campi: `id`, `categoria`, `descrizione` (senza numeri di articolo), `testo_incollato`, `riferimento_fonte`, più i campi di stato e fonte. Stati: PROPOSTA, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE.
+- Testo non incollato (anche se scaricato o consultato dall'utente): `testo_incollato` false, `examined` false, PROPOSTA (o NON_APPLICABILE con nota che cita il messaggio), `riferimento_fonte` null.
+- Testo incollato: `testo_incollato` true, `examined` true, `source_ref`, `data_fonte`; VERIFICATO con `riferimento_fonte`.
+- Nella scheda operativa compaiono tutte e tre le categorie.
+
+## Domande, rinvii, rifiuti
+- `questions[]`: `id`, `text` (un solo punto interrogativo), `resolves`. Al massimo 3; almeno min(3, essenziali aperti); prima le domande sugli essenziali aperti. `resolves`: nome di un fatto o id di un elemento o sistema aperto; id di un documento citato e non fornito; id di una fonte PROPOSTA.
+- `rinvii[]`: `skill` (un'altra skill del repo), `motivo` (solo testo). `not_covered[]`: `topic`, `reason`. `refused[]`: `request` (citazione della richiesta), `reason` (può nominare il tema rifiutato, per esempio «giudizio di adeguatezza»).
+
+## Esito
+BLOCCATO_DA_DATI con `soggetto` o `perimetro` MANCANTE o DA_CONFERMARE; BLOCCATO_DA_FONTI con uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE; altrimenti PARZIALE se resta un elemento aperto (vedi SKILL), COMPLETO se nessuno. COMPLETO non è un giudizio sulla governance.
+
+## Cosa la scheda non contiene
+Nessun giudizio di adeguatezza, sufficienza o completezza, nessun punteggio, livello di maturità, priorità o piano di miglioramento, nessuna decisione sugli obblighi, nessun parere, garanzia, importo, articolo o termine fuori dai campi di fonte, nessun dato personale. Il validatore rifiuta campi come `maturita`, `livello`, `punteggio`, `gap`, `priorita`, `adeguatezza` e, in modo euristico, le formule.
+
+Esempio completo con valori inventati: [`example-governance.json`](example-governance.json).

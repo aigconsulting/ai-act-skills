@@ -1,10 +1,20 @@
 #!/usr/bin/env python3
-"""Regole comuni dei validatori delle schede di lavoro dei lotti 1 e 2 (solo libreria standard).
+"""Regole comuni dei validatori delle schede di lavoro dei lotti 1, 2 e 3 (solo libreria standard).
 
 Non è un comando: è importato da validate_scope.py, validate_operator_roles.py,
-validate_risk_classifier.py, validate_prohibited_practices.py (lotto 1) e da validate_high_risk_controls.py,
-validate_conformity.py, validate_transparency.py, validate_gpai.py (lotto 2). È una copia autonoma, adattata, di
-regole nate in un altro catalogo: nessun import fra repo.
+validate_risk_classifier.py, validate_prohibited_practices.py (lotto 1), da validate_high_risk_controls.py,
+validate_conformity.py, validate_transparency.py, validate_gpai.py (lotto 2) e da validate_fria.py,
+validate_deadlines.py, validate_monitoring_incidents.py, validate_governance.py, validate_italy.py,
+validate_agid_pa.py (lotto 3). È una copia autonoma, adattata, di regole nate in un altro catalogo: nessun import
+fra repo.
+
+Aggiunte del lotto 3 (non cambiano le regole dei lotti 1 e 2; i nuovi parametri sono facoltativi): rinvii testuali
+ad altri repo ammessi solo per nome e solo se la skill li elenca (`external` di check_aux) e, quando un rinvio
+dipende da un fatto dichiarato, ammesso solo con quel fatto (require_rinvio_if); esito per una skill che non si
+applica a quanto dichiarato dall'utente (Stato membro diverso, ente non pubblico: `not_applicable` di
+decide_outcome, PARZIALE con elenchi operativi vuoti); date di eventi anche parziali o con ora (parse_when) e
+ordine della cronologia (check_chronology); formule su a chi si applica un obbligo (DUTY_MERIT, da passare come
+extra_assertive).
 
 Aggiunte del lotto 2 (non cambiano le regole del lotto 1): ruoli e categorie ad alto rischio come etichette di
 lavoro comuni (come dichiarati o letti, mai assegnati); categorie di fonte per norme armonizzate e codici di buone
@@ -122,6 +132,12 @@ MERIT = [
     # divieti
     r"\b(è|sono|risulta|risultano|sarebbe|sarebbero|appare|appaiono|non è|non sono)\s+(una\s+|un'\s*)?(pratic\w+\s+|funzionalit\w+\s+|uso\s+)?"
     r"(vietat|proibit|illecit|lecit|consentit|permess)\w*",
+]
+# Lotto 3 (facoltative, passate come extra_assertive): formule che dicono a chi o a che cosa si applica un obbligo.
+DUTY_MERIT = [
+    r"\b(obbligh\w*|obbligo|adempiment\w+|requisit\w+)\b[^.;?]{0,40}\b(si applica|si applicano|non si applica|non si applicano|"
+    r"scatta|scattano|vale|valgono|ricorre|ricorrono|grava|gravano|spetta|spettano|incombe|incombono)\b",
+    r"\b(siete|sei|è|sono|risulta|risultano|siamo)\s+(soggett\w+|sottopost\w+)\s+(a|al|ai|agli|all'|alla|alle)\b",
 ]
 # Domande all'utente: «deve/devono» ammessi solo con un verbo che chiede il perimetro della scheda («Quale sistema deve
 # coprire la scheda?», «Quale funzionalità deve essere considerata?»), mai se la domanda nomina obblighi, registrazioni,
@@ -596,6 +612,55 @@ def require_rinvio(doc, skill, why, errs):
         errs.append(f"rinvii: {why}: serve un rinvio testuale a {skill}")
 
 
+def require_rinvio_if(doc, name, declared, why, errs):
+    """Rinvio (anche ad altro repo) legato a un fatto dichiarato: obbligatorio se il fatto è dichiarato, non ammesso
+    altrimenti (la skill non lo deduce)."""
+    present = any(isinstance(r, dict) and r.get("skill") == name for r in doc.get("rinvii") or [])
+    if declared and not present:
+        errs.append(f"rinvii: {why}: serve un rinvio testuale a {name}")
+    if present and not declared:
+        errs.append(f"rinvii: rinvio a {name} solo se {why} (fatto dichiarato dall'utente o letto in un documento): la skill non lo deduce")
+
+
+WHEN_RE = re.compile(r"^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2}))?)?)?$")
+
+
+def parse_when(v):
+    """Data di un evento: AAAA, AAAA-MM, AAAA-MM-GG o AAAA-MM-GGTHH:MM. Restituisce (tupla ordinabile, precisione) oppure
+    None se non valida. Precisione: 'anno', 'mese', 'giorno', 'ora'."""
+    m = WHEN_RE.match(v) if isinstance(v, str) else None
+    if not m:
+        return None
+    y, mo, d, h, mi = m.groups()
+    try:
+        if d is not None:
+            datetime.date(int(y), int(mo), int(d))
+        elif mo is not None and not 1 <= int(mo) <= 12:
+            return None
+        if h is not None and not (int(h) < 24 and int(mi) < 60):
+            return None
+    except ValueError:
+        return None
+    parts = tuple(int(x) for x in (y, mo, d, h, mi) if x is not None)
+    return parts, ("anno", "mese", "giorno", "ora")[len(parts) - 1 if len(parts) < 4 else 3]
+
+
+def check_chronology(items, key, label, errs):
+    """Le voci con data (`key`) sono in ordine non decrescente, confrontate alla precisione comune; le voci senza data
+    non si ordinano (la skill non le colloca per inferenza)."""
+    prev = None
+    for i, it in enumerate(items, 1):
+        w = parse_when(it.get(key)) if isinstance(it, dict) else None
+        if w is None:
+            continue
+        if prev is not None:
+            n = min(len(prev), len(w[0]))
+            if w[0][:n] < prev[:n]:
+                errs.append(f"{label} {i}: la cronologia è in ordine di data (questa voce precede quella che la precede)")
+        if prev is None or w[0] >= prev:
+            prev = w[0]
+
+
 REQUEST = "RICHIESTA_DOCUMENTO"  # pseudo-stato interno: documento citato e non fornito, o fonte PROPOSTA da incollare
 
 
@@ -665,14 +730,16 @@ def repo_skills(root):
     return {p.parent.name for p in pathlib.Path(root).glob("*/SKILL.md")}
 
 
-def check_aux(doc, allowed_rinvii, self_name, errs):
-    """rinvii (solo testo, nome di un'altra skill del repo), not_covered, refused."""
+def check_aux(doc, allowed_rinvii, self_name, errs, external=()):
+    """rinvii (solo testo, nome di un'altra skill del repo o, se la skill li elenca in `external`, nome di un altro repo
+    o di una sua skill, sempre senza link), not_covered, refused."""
     for i, r in enumerate(doc["rinvii"], 1):
         if keys_exact(r, {"skill", "motivo"}, f"rinvio {i}", errs):
             if r.get("skill") == self_name:
                 errs.append(f"rinvio {i}: una skill non rinvia a se stessa")
-            elif r.get("skill") not in allowed_rinvii:
-                errs.append(f"rinvio {i}: '{r.get('skill')}' non è una skill del repo (ammesse: {', '.join(sorted(allowed_rinvii))})")
+            elif r.get("skill") not in allowed_rinvii and r.get("skill") not in external:
+                extra = f"; altri repo ammessi per nome: {', '.join(sorted(external))}" if external else ""
+                errs.append(f"rinvio {i}: '{r.get('skill')}' non è una skill del repo (ammesse: {', '.join(sorted(allowed_rinvii))}{extra})")
             if is_placeholder(r.get("motivo")) or len(r["motivo"].strip()) < 15:
                 errs.append(f"rinvio {i}: motivo reale (almeno 15 caratteri) richiesto")
             elif LINK_RE.search(r["motivo"]):
@@ -746,9 +813,18 @@ def blocked_by(facts_status, essentials):
     return data, fonti
 
 
-def decide_outcome(outcome, errs, *, blocked_data, blocked_fonti, blockers, doc):
-    """Coerenza dell'esito, nell'ordine: BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, poi PARZIALE o COMPLETO."""
+def decide_outcome(outcome, errs, *, blocked_data, blocked_fonti, blockers, doc, not_applicable=None, operational_lists=()):
+    """Coerenza dell'esito, nell'ordine: (lotto 3, facoltativo) skill non applicabile a quanto dichiarato, BLOCCATO_DA_DATI,
+    BLOCCATO_DA_FONTI, poi PARZIALE o COMPLETO. Con `not_applicable` (motivo) l'esito è PARZIALE con motivo e gli
+    elenchi operativi sono vuoti."""
     if outcome not in OUTCOMES:
+        return
+    if not_applicable:
+        if outcome != "PARZIALE":
+            errs.append(f"{not_applicable}: l'esito è PARZIALE con motivo, senza scheda operativa")
+        for k in operational_lists:
+            if doc.get(k):
+                errs.append(f"{not_applicable}: {k} deve essere vuoto (la skill non si applica a quanto dichiarato)")
         return
     required, why = (("BLOCCATO_DA_DATI", blocked_data) if blocked_data else
                      ("BLOCCATO_DA_FONTI", blocked_fonti) if blocked_fonti else (None, None))

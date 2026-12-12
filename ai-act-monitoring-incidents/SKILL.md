@@ -1,40 +1,65 @@
 ---
 name: ai-act-monitoring-incidents
-description: Distinguere sorveglianza, registrazione eventi, serious incident e obblighi di escalation in funzione dei ruoli.
+description: Preparare il registro del monitoraggio successivo e degli eventi su un sistema (elementi del monitoraggio dichiarati o letti, eventi con cronologia, comunicazioni dichiarate) con documenti e fonti da consultare, senza qualificare un evento come incidente grave, senza calcolare termini e senza redigere né inviare notifiche.
 ---
 
-# Monitoraggio post-market e incidenti
+# Monitoraggio successivo e incidenti: registro degli eventi con cronologia
 
 ## Obiettivo
-Distinguere sorveglianza, registrazione eventi, serious incident e obblighi di escalation in funzione dei ruoli.
+Ordinare ciò che serve a chi dovrà valutare il monitoraggio successivo di un sistema e gli eventi che lo riguardano: il soggetto, il sistema, il ruolo **come dichiarato o letto**, gli **elementi del monitoraggio** (piano, raccolta dei dati d'uso, registri automatici, canale di segnalazione, procedura per gli incidenti) come dichiarati o letti, e il **registro degli eventi** con la loro **cronologia**: che cosa è accaduto, quando (data e ora lette in un documento o dette dall'utente, oppure le parole dell'utente per un momento relativo), con quale evidenza. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_monitoring_incidents.py`.
+
+La skill **non qualifica** un evento come incidente grave né come non grave, **non calcola termini** (nessun «entro N giorni», nessuna scadenza ricavata da una data), **non decide** se una comunicazione all'autorità o ad altri è dovuta e **non redige né invia** notifiche o comunicazioni: registra quelle che l'utente dichiara di aver fatto. Non decide il ruolo: se non è dichiarato o letto, la scheda è bloccata e rinvia a `ai-act-operator-roles`. Non dà pareri né garanzie. Chi chiede «è un incidente grave? entro quando dobbiamo notificarlo? scrivici la notifica» riceve un rifiuto scritto (`refused`) e il registro con le fonti da consultare.
+
+Attivare quando l'utente vuole ordinare il monitoraggio di un sistema o ricostruire la cronologia di eventi che lo riguardano. Non attivare per autorità e canali di segnalazione (vedi Rinvii).
 
 ## Input
-- Data e giurisdizione rilevanti; finalità, attori e fatti del caso concreto
-- Fonti e documenti disponibili, prove e fatti ancora mancanti
-- Settore, ruolo giuridico e fase operativa, quando pertinenti
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: le persone coinvolte si descrivono per categoria («un cliente», «candidati»), chi svolge un compito si indica per funzione.
+
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `sistema`: basta una descrizione minima con le parole dell'utente o letta in un documento fornito, anche senza nome («il sistema che ordina i curricula»). MANCANTE solo se non è nominato alcun sistema.
+- `ruolo_dichiarato`: basta il ruolo detto dall'utente con le parole di `ai-act-operator-roles` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato`); se manca o è incerto: MANCANTE o DA_CONFERMARE, domanda e rinvio a `ai-act-operator-roles`.
+
+Regola sul perimetro: un sistema o un evento specifico richiamato dall'utente, anche senza nome («il problema di ieri sul sistema delle selezioni»), apre la voce con le sue parole e non blocca; un insieme non identificato («tutti i problemi dei nostri sistemi») o una richiesta di soli pareri senza oggetto («quando un incidente è grave?») non apre voci: `sistema` MANCANTE ed esito BLOCCATO_DA_DATI.
 
 ## Procedura
-1. Qualificare il caso senza inferire obblighi dalla denominazione commerciale.
-2. Recuperare versione vigente della normativa e disposizioni attuative, distinguendo applicazione, transizioni ed eccezioni.
-3. Distinguere sorveglianza, registrazione eventi, serious incident e obblighi di escalation in funzione dei ruoli.
-4. Creare matrice fattispecie → articolo → obbligo/condizione → evidenza → lacuna → proposta, distinguendo fonte vincolante e indirizzo interpretativo.
-5. Evidenziare ciò che necessita verifica giuridica qualificata e registrare data di consultazione delle fonti.
+1. Registrare i tre fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO. Se il ruolo non è noto, aggiungere il rinvio testuale a `ai-act-operator-roles`.
+2. Compilare `elementi_monitoraggio`, una voce per ciascun elemento: `piano_di_monitoraggio`, `raccolta_dati_d_uso`, `registri_automatici`, `canale_di_segnalazione`, `procedura_per_gli_incidenti` (più voci `altro`). Per ciascuna: `fatto` con le parole dell'utente o del documento, `documenti_ids`, `fonti_ids`. Stati: DICHIARATO, VERIFICATO (documento fornito, esaminato e datato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, MANCANTE, NON_APPLICABILE (l'utente dichiara che quell'elemento non c'è: nota che cita il messaggio; la skill non ne trae conseguenze).
+3. Compilare `eventi` in ordine di tempo: `tipo` (etichetta di lavoro: `rilevamento`, `segnalazione_ricevuta`, `esito_del_monitoraggio`, `analisi_interna`, `misura_correttiva`, `comunicazione_dichiarata`, `ripristino`, `altro`), `descrizione` (che cosa è accaduto, senza qualificarlo), `data_ora` (AAAA-MM-GG o AAAA-MM-GGTHH:MM, anche solo AAAA-MM o AAAA se così detta dall'utente), `quando_dichiarato` (le parole dell'utente per un momento relativo o incerto, «la settimana dopo l'analisi»; mai per un evento VERIFICATO), `documenti_ids`, `fonti_ids`. Stati: VERIFICATO (letto in un documento fornito, esaminato e datato, con `data_ora` almeno al giorno), DICHIARATO, DA_CONFERMARE, NON_VERIFICABILE e CONFLITTO_FONTI (questi due con `data_ora` e `quando_dichiarato` null; le date lette stanno in `fonti[].riportato`). Le date presenti sono in ordine non decrescente; un evento senza data non si colloca per inferenza. Una comunicazione all'autorità o ad altri si registra solo come `comunicazione_dichiarata`, descritta in terza persona con le parole dell'utente («messaggio ai clienti sull'aggiornamento, come riferito dall'utente», mai «abbiamo inviato…»): la skill non la scrive né la invia.
+4. Elencare in `documenti` i documenti citati o forniti (piano di monitoraggio, registro degli eventi, rapporto interno, comunicazione, istruzioni per l'uso). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa); senza data: `data_fonte` null, al massimo DA_CONFERMARE.
+5. Elencare in `fonti_da_consultare` le quattro categorie: `testo_regolamento` (parte sul monitoraggio successivo e sulla segnalazione degli incidenti), `linee_guida_commissione` (orientamenti sulla segnalazione, modello di piano), `atti_ue_modificativi_o_attuativi`, `normativa_armonizzazione_ue` (normativa di settore con propri canali di segnalazione, se pertinente). Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Termini, articoli e criteri di gravità compaiono solo nei campi di fonte, come si leggono nel testo incollato.
+6. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto, un elemento o un evento MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI; l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+7. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/monitoring-incidents-template.md) (esempio con valori inventati: [example-monitoring-incidents.json](references/example-monitoring-incidents.json)) e validare dalla radice del repo con `python3 scripts/validate_monitoring_incidents.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
 
-## Regole specifiche
-Articoli 72-73 AI Act; termini e condizioni da verificare sul testo vigente.
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: ruolo non dichiarato né letto `ai-act-operator-roles` (obbligatorio in quel caso); autorità da considerare, canali di segnalazione e comunicazione, richieste dell'autorità `ai-act-enforcement`; registrazione degli eventi come requisito del sistema `ai-act-high-risk-controls`; modelli di uso generale `ai-act-gpai`; valutazione d'impatto del deployer `ai-act-fria`; categoria del sistema `ai-act-risk-classifier`; date di applicazione `ai-act-deadlines`. Violazioni di dati personali e incidenti di sicurezza informatica sono fuori dal catalogo: `not_covered`.
+
+## Rifiuti
+In `refused`: qualificazione di un evento come incidente grave o non grave; calcolo di termini o scadenze per comunicare; decisione se una comunicazione all'autorità o ad altri è dovuta; redazione o invio di notifiche e comunicazioni; giudizio sul piano di monitoraggio o sulle misure correttive; parere legale; garanzia; richiesta di segnare VERIFICATO un evento detto solo in chat; calcolo di date di applicazione.
 
 ## Output
-Scheda tecnica e giuridica preliminare con conclusioni motivate, dati mancanti, tabella dei riferimenti, possibili azioni correttive solo proposte e fonti puntuali. Non certificare conformità.
-
-## Limiti
-Non inventare eccezioni, soglie o obblighi; non trasmettere notifiche, iscrizioni o documenti ad autorità; non effettuare modifiche operative senza autorizzazione. Evitare dati personali non necessari.
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `sistema`, `ruolo_dichiarato`, `elementi_monitoraggio`, `eventi`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/monitoring-incidents-template.md). Accanto al JSON una sintesi leggibile: elementi del monitoraggio con lo stato, la cronologia degli eventi, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un elemento del monitoraggio di cui l'utente dichiara l'assenza.
 
-## Fonti ufficiali
-https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
-https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio) e, per una voce, almeno un documento `fornito` in `documenti_ids`; DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota; CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
 
-Verificare efficacia e consolidamento al momento dell'uso.
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto`, `sistema` o `ruolo_dichiarato` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: elementi del monitoraggio mancanti, da confermare o in conflitto; eventi da confermare, non verificabili o in conflitto; eventi senza data né momento dichiarato; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, gli elementi del monitoraggio DICHIARATO, VERIFICATO o NON_APPLICABILE, ogni evento DICHIARATO o VERIFICATO con data o momento dichiarato, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. Il registro può non avere eventi. COMPLETO significa che il registro è chiuso, non che un evento sia o non sia un incidente grave né che una comunicazione sia dovuta o fatta in tempo.
+
+## Guardrail
+- Formule ammesse perché non concludono: l'evento con le parole dell'utente o del documento («un cliente segnala che…»); una comunicazione dichiarata come detta («messaggio ai clienti, come riferito dall'utente»); il nome del tema in una descrizione di fonte («parte sul monitoraggio successivo e sulla segnalazione degli incidenti»); nei campi di fonte i termini e i criteri come si leggono nel testo incollato; nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («qualificazione di incidente grave», «calcolo dei termini»); in una domanda aperta («Quando è stato rilevato il problema?»), mai una domanda chiusa che propone la qualificazione («È un incidente grave?»); in `source_ref` la data propria di un documento, mai quella in cui l'utente lo incolla.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «incidente grave», «gravità», «è / non è grave», «è serio / critico / rilevante», «la notifica è dovuta / obbligatoria / necessaria», «va notificato / segnalato / comunicato», «termine per la notifica», «entro il…», «abbiamo notificato» scritto dalla skill, termini in ore o giorni, conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, obblighi, garanzie, punteggi, importi, date di applicazione; articoli fuori dai campi di fonte; campi come `incidente_grave`, `gravita`, `bozza_notifica`, `termine_notifica`, `scadenza`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, una voce per elemento del monitoraggio, formato e ordine delle date degli eventi, rinvio obbligatorio quando il ruolo non è noto, domande, rifiuti ed esito, e in modo euristico l'assenza di qualificazioni degli eventi, di termini e decisioni sulle comunicazioni, norme e dati personali. Non verifica che gli eventi siano tutti quelli accaduti, che i documenti dicano quanto riportato né la correttezza giuridica. Per ogni qualificazione di un evento e ogni decisione sulle comunicazioni serve un professionista abilitato. Nessuna notifica, comunicazione o contatto con autorità o terzi.
+
+## Fonti ufficiali di partenza
+- [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
+
+Categorie da consultare: testo vigente del regolamento (parte sul monitoraggio successivo all'immissione sul mercato e sulla segnalazione degli incidenti), orientamenti della Commissione e modello di piano di monitoraggio, atti dell'Unione che modificano o attuano il regolamento, normativa di settore dell'Unione con propri canali di segnalazione. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

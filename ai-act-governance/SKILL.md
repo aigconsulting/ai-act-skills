@@ -1,47 +1,64 @@
 ---
 name: ai-act-governance
-description: Valutare AI literacy, inventario applicazioni, ruoli, gestione modifiche e governance con controlli documentati.
+description: Preparare la scheda dei fatti di governance dell'IA di un'organizzazione (inventario dei sistemi, ruoli interni, alfabetizzazione del personale, politica d'uso, gestione delle modifiche) come dichiarati dall'utente o letti in un documento, con stato, documenti e fonti da consultare, senza giudizi di adeguatezza, punteggi o livelli di maturità.
 ---
 
-# Governance e alfabetizzazione
+# Governance e alfabetizzazione: scheda dei fatti dichiarati o letti
 
 ## Obiettivo
-Valutare AI literacy, inventario applicazioni, ruoli, gestione modifiche e governance con controlli documentati.
+Ordinare ciò che serve a chi dovrà valutare la governance dell'IA di un'organizzazione: il soggetto, il **perimetro** organizzativo, gli **elementi di governance** (inventario dei sistemi, ruoli interni, alfabetizzazione del personale, politica d'uso, gestione delle modifiche) e l'**inventario dei sistemi** (descrizione, uso, ruolo solo come dichiarato o letto), ciascuno **come dichiarato dall'utente o letto in un documento esaminato**, con stato, documenti collegati e fonti da consultare. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_governance.py`.
+
+La skill **non giudica**: non dice se la formazione, i ruoli o la politica sono adeguati, sufficienti o completi, non assegna punteggi, livelli di maturità né priorità, non indica che cosa migliorare e non dice quali obblighi si applicano all'organizzazione o al personale. Non decide il ruolo dell'organizzazione rispetto a un sistema: lo riporta solo se dichiarato o letto, e per approfondirlo rinvia a `ai-act-operator-roles`. Non dà pareri né garanzie. Chi chiede «siamo a posto con l'alfabetizzazione?» o «dateci un voto di maturità» riceve un rifiuto scritto (`refused`) e la scheda con le fonti da consultare.
+
+Attivare quando l'utente vuole raccogliere i fatti sull'organizzazione interna per l'IA. Non attivare per la classificazione dei sistemi o per il percorso delle pubbliche amministrazioni italiane (vedi Rinvii).
 
 ## Input
-- Data e giurisdizione rilevanti; finalità, attori e fatti del caso concreto
-- Fonti e documenti disponibili, prove e fatti ancora mancanti
-- Settore, ruolo giuridico e fase operativa, quando pertinenti
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche: ruoli e referenti si indicano per funzione («funzione legale», «responsabile dei sistemi informativi»), mai per nome; la formazione si descrive per gruppi di personale, mai con elenchi di partecipanti.
+
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `perimetro`: basta la parte dell'organizzazione o l'oggetto di governance indicato dall'utente, con le sue parole («uffici di sede», «la formazione sull'IA del personale», «tutta l'organizzazione»). MANCANTE solo se l'utente non indica alcun oggetto.
+
+Regola sul perimetro: un oggetto specifico richiamato dall'utente, anche senza nome («il nostro corso sull'IA», «la policy interna»), apre il perimetro con le sue parole e non blocca; un insieme non identificato senza alcun oggetto o una richiesta di soli pareri («come si fa una buona governance dell'IA?») non apre voci: `perimetro` MANCANTE ed esito BLOCCATO_DA_DATI.
 
 ## Procedura
-1. Qualificare il caso senza inferire obblighi dalla denominazione commerciale.
-2. Recuperare versione vigente della normativa e disposizioni attuative, distinguendo applicazione, transizioni ed eccezioni.
-3. Valutare AI literacy, inventario applicazioni, ruoli, gestione modifiche e governance con controlli documentati.
-4. Creare matrice fattispecie → articolo → obbligo/condizione → evidenza → lacuna → proposta, distinguendo fonte vincolante e indirizzo interpretativo.
-5. Evidenziare ciò che necessita verifica giuridica qualificata e registrare data di consultazione delle fonti.
+1. Registrare i fatti essenziali come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO.
+2. Compilare `elementi_governance`, una voce per ciascun elemento: `inventario_dei_sistemi`, `ruoli_interni`, `alfabetizzazione`, `politica_d_uso`, `gestione_delle_modifiche` (più voci `altro`). Per ciascuna: `fatto` con le parole dell'utente o del documento, `documenti_ids`, `fonti_ids` (almeno una fonte da consultare). Stati: DICHIARATO, VERIFICATO (documento fornito, esaminato e datato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, MANCANTE, NON_APPLICABILE (l'utente dichiara che quell'elemento non c'è, per esempio «non abbiamo una politica scritta»: nota che cita il messaggio; la skill non ne trae conseguenze).
+3. Compilare `sistemi`, una voce per sistema o strumento indicato dall'utente o letto in un inventario fornito: `descrizione`, `uso` (con le parole dell'utente o del documento, o `null`), `ruolo_dichiarato` (`fornitore`, `deployer`, `importatore`, `distributore`, `rappresentante_autorizzato` come dichiarato o letto, altrimenti `null`), `documenti_ids`, `fonti_ids`. Stati: DICHIARATO, VERIFICATO, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI. La skill non aggiunge sistemi per inferenza.
+4. Elencare in `documenti` i documenti citati o forniti (inventario, politica interna, piano di formazione, riepilogo della formazione senza nomi, atto organizzativo). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa); senza data: `data_fonte` null, al massimo DA_CONFERMARE.
+5. Elencare in `fonti_da_consultare` le tre categorie: `testo_regolamento` (parte sull'alfabetizzazione e definizioni dei ruoli), `linee_guida_commissione` (orientamenti, domande e risposte sull'alfabetizzazione), `atti_ue_modificativi_o_attuativi`. Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO.
+6. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)). `resolves`: un fatto, un elemento o un sistema MANCANTE, DA_CONFERMARE, NON_VERIFICABILE o CONFLITTO_FONTI; l'id di un documento citato e non fornito; l'id di una fonte PROPOSTA. Mai una voce nota.
+7. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/governance-template.md) (esempio con valori inventati: [example-governance.json](references/example-governance.json)) e validare dalla radice del repo con `python3 scripts/validate_governance.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
 
-## Regole specifiche
-Articolo 4 AI Act; distinguere obblighi dalla buona prassi.
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: ruolo rispetto a un sistema `ai-act-operator-roles`; ambito `ai-act-scope`; categoria di un sistema `ai-act-risk-classifier`; pratiche vietate `ai-act-prohibited-practices`; pubblica amministrazione italiana (percorso di adozione, linee guida AgID) `ai-act-agid-pa`, skill autonoma e non dipendenza obbligatoria; disciplina italiana `ai-act-italy`; valutazione d'impatto del deployer `ai-act-fria`; monitoraggio ed eventi `ai-act-monitoring-incidents`; date di applicazione `ai-act-deadlines`. Sistemi di gestione certificabili, organizzazione del lavoro e protezione dei dati sono fuori dal catalogo: `not_covered`.
 
-### Pubblica Amministrazione italiana — aggiornamento 26 novembre 2026
-Per i soggetti dell'art. 2, comma 2, CAD verificare anche le Linee guida AgID definitive sull'adozione IA (det. 169/2026, v1.0 del 9 novembre 2026). Applicare §1 e §2.1: distinguere obblighi, divieti, raccomandazioni anche negative e facoltà; non trattare le bozze sviluppo/procurement come testi definitivi. Considerare strategia, contesto, ruoli, rischi e impatti, piano operativo, monitoraggio, competenze, dati, privacy e cybersicurezza. Verificare FRIA/DPIA separatamente. Per il percorso completo consultare la skill autonoma `ai-act-agid-pa`; non è una dipendenza obbligatoria. Citare versione, pagina e paragrafo, registrare evidenze e gap, senza certificare conformità.
+## Rifiuti
+In `refused`: giudizio di adeguatezza, sufficienza o completezza di formazione, ruoli, politica o inventario; punteggio, livello di maturità, priorità o piano di miglioramento; decisione su quali obblighi si applicano all'organizzazione o al personale; redazione della politica o del piano di formazione per conto dell'utente; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat; calcolo di date di applicazione.
 
 ## Output
-Scheda tecnica e giuridica preliminare con conclusioni motivate, dati mancanti, tabella dei riferimenti, possibili azioni correttive solo proposte e fonti puntuali. Non certificare conformità.
-
-## Limiti
-Non inventare eccezioni, soglie o obblighi; non trasmettere notifiche, iscrizioni o documenti ad autorità; non effettuare modifiche operative senza autorizzazione. Evitare dati personali non necessari.
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `perimetro`, `elementi_governance`, `sistemi`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/governance-template.md). Accanto al JSON una sintesi leggibile: gli elementi di governance e i sistemi con lo stato, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per un elemento di cui l'utente dichiara l'assenza.
 
-## Fonti ufficiali
-https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
-https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio) e, per una voce, almeno un documento `fornito` in `documenti_ids`; DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota (per un elemento anche `fatto` null); CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
 
-https://trasparenza.agid.gov.it/download/10402.html
-https://www.agid.gov.it/it/notizie/agid-pubblica-le-linee-guida-ladozione-di-ia-nella-pubblica-amministrazione
-https://eur-lex.europa.eu/eli/reg/2026/1744/oj
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- BLOCCATO_DA_DATI: `soggetto` o `perimetro` MANCANTE o DA_CONFERMARE; almeno una domanda.
+- BLOCCATO_DA_FONTI: uno di essi in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: dati essenziali noti, ma resta un elemento aperto: elementi di governance non dichiarati né letti, da confermare o in conflitto; sistemi da confermare o in conflitto; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
+- COMPLETO: fatti essenziali DICHIARATO o VERIFICATO, i cinque elementi (e le voci `altro`) DICHIARATO, VERIFICATO o NON_APPLICABILE, i sistemi elencati DICHIARATO o VERIFICATO, documenti VERIFICATO, le tre categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa, non che la governance sia adeguata né che l'inventario sia completo.
 
-Verificare efficacia e consolidamento al momento dell'uso.
+## Guardrail
+- Formule ammesse perché non concludono: il fatto con le parole dell'utente o del documento («corso introduttivo per il personale che usa strumenti di IA»); il ruolo di un sistema solo come etichetta dichiarata o letta; il nome del tema in una descrizione di fonte («parte sull'alfabetizzazione»); nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («giudizio di adeguatezza», «livello di maturità»); in una domanda aperta («Quale gruppo di personale ha seguito il corso?»), mai una domanda chiusa che propone il giudizio («La formazione è sufficiente?»); «deve/devono» solo in una domanda sul perimetro della scheda; in `source_ref` la data propria di un documento, mai quella in cui l'utente lo incolla.
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «adeguato», «sufficiente», «insufficiente», «carente», «robusto», «debole», «solido», «ottimale», «a posto», «in linea con», «da migliorare», «buone pratiche», «maturità», «livello base / intermedio / avanzato», punteggi come «3/5», «priorità alta», «l'obbligo si applica a…», «siete soggetti a…», conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, garanzie, importi, date di applicazione; articoli fuori dai campi di fonte; campi come `maturita`, `livello`, `punteggio`, `gap`, `priorita`, `adeguatezza`; email, telefoni, codici fiscali. Nota: anche la parola «consiglio» è rifiutata come consiglio, perciò un organo si indica come «organo amministrativo».
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza e documenti collegati, una voce per elemento, etichette di ruolo dei sistemi, domande, rifiuti ed esito, e in modo euristico l'assenza di giudizi, punteggi, livelli, priorità, decisioni sugli obblighi, norme e dati personali. Non verifica che l'inventario sia completo, che i documenti dicano quanto riportato né la correttezza giuridica. Per ogni giudizio sulla governance serve un professionista abilitato. Nessuna pubblicazione, modifica organizzativa o contatto con autorità o terzi.
+
+## Fonti ufficiali di partenza
+- [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
+- [Regolamento (UE) 2026/1744, Digital Omnibus IA](https://eur-lex.europa.eu/eli/reg/2026/1744/oj)
+
+Categorie da consultare: testo vigente del regolamento (parte sull'alfabetizzazione in materia di IA e definizioni dei ruoli), orientamenti della Commissione e domande e risposte sull'alfabetizzazione, atti dell'Unione che modificano o attuano il regolamento. Per una pubblica amministrazione italiana il percorso dedicato è la skill autonoma `ai-act-agid-pa`. Verificare consolidamento e aggiornamenti al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.

@@ -33,6 +33,18 @@ jobs:
         run: python3 scripts/validate_transparency.py ai-act-transparency/references/example-transparency.json
       - name: Validazione della scheda di esempio di ai-act-gpai
         run: python3 scripts/validate_gpai.py ai-act-gpai/references/example-gpai.json
+      - name: Validazione della scheda di esempio di ai-act-fria
+        run: python3 scripts/validate_fria.py ai-act-fria/references/example-fria.json
+      - name: Validazione della scheda di esempio di ai-act-deadlines
+        run: python3 scripts/validate_deadlines.py ai-act-deadlines/references/example-deadlines.json
+      - name: Validazione della scheda di esempio di ai-act-monitoring-incidents
+        run: python3 scripts/validate_monitoring_incidents.py ai-act-monitoring-incidents/references/example-monitoring-incidents.json
+      - name: Validazione della scheda di esempio di ai-act-governance
+        run: python3 scripts/validate_governance.py ai-act-governance/references/example-governance.json
+      - name: Validazione della scheda di esempio di ai-act-italy
+        run: python3 scripts/validate_italy.py ai-act-italy/references/example-italy.json
+      - name: Validazione della scheda di esempio di ai-act-agid-pa
+        run: python3 scripts/validate_agid_pa.py ai-act-agid-pa/references/example-agid-pa.json
       - name: Vocabolario di stati (skills-core, commit fissato)
         uses: actions/checkout@v4
         with:

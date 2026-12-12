@@ -1,0 +1,235 @@
+{
+  "scheda_version": "1.0",
+  "request_summary": "Scheda dei fatti di governance dell'IA (inventario, ruoli interni, alfabetizzazione, politica d'uso, gestione delle modifiche) di una società; dati inventati.",
+  "outcome": "COMPLETO",
+  "outcome_reason": null,
+  "soggetto": {
+    "value": "Gabbiano Assicurazioni S.p.A. (esempio inventato)",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "perimetro": {
+    "value": "uffici di sede della società e strumenti di IA usati dal loro personale",
+    "status": "DICHIARATO",
+    "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+    "examined": false,
+    "source_ref": null,
+    "data_fonte": null,
+    "fonti": []
+  },
+  "elementi_governance": [
+    {
+      "id": "g1",
+      "elemento": "inventario_dei_sistemi",
+      "fatto": "inventario degli strumenti e dei sistemi di IA usati negli uffici di sede, con funzione responsabile per ciascuno",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "inventario incollato dall'utente, aggiornato il 2026-10-31 (esempio), righe 1 e 2",
+      "data_fonte": "2026-10-31",
+      "fonti": []
+    },
+    {
+      "id": "g2",
+      "elemento": "ruoli_interni",
+      "fatto": "comitato interno sull'IA con le funzioni legale, sistemi informativi e controllo interno, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "g3",
+      "elemento": "alfabetizzazione",
+      "fatto": "corso introduttivo per il personale che usa strumenti di IA e corso specifico per chi gestisce i sistemi",
+      "documenti_ids": [
+        "d2"
+      ],
+      "fonti_ids": [
+        "f1",
+        "f3"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "piano di formazione incollato dall'utente, approvato il 2026-09-15 (esempio), sezione 2",
+      "data_fonte": "2026-09-15",
+      "fonti": []
+    },
+    {
+      "id": "g4",
+      "elemento": "politica_d_uso",
+      "fatto": "politica interna sull'uso degli strumenti di IA generativa approvata dall'organo amministrativo, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f2"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    },
+    {
+      "id": "g5",
+      "elemento": "gestione_delle_modifiche",
+      "fatto": "le modifiche ai sistemi passano dal comitato interno prima del rilascio, come riferito dall'utente",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1",
+        "f4"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "sistemi": [
+    {
+      "id": "s1",
+      "descrizione": "assistente di scrittura per le comunicazioni ai clienti",
+      "uso": "bozze di risposta ai reclami, rilette dal personale",
+      "ruolo_dichiarato": "deployer",
+      "documenti_ids": [
+        "d1"
+      ],
+      "fonti_ids": [
+        "f1"
+      ],
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "inventario incollato dall'utente, aggiornato il 2026-10-31 (esempio), riga 1",
+      "data_fonte": "2026-10-31",
+      "fonti": []
+    },
+    {
+      "id": "s2",
+      "descrizione": "modello sviluppato internamente per la stima dei tempi di gestione dei sinistri",
+      "uso": "supporto alla pianificazione del lavoro degli uffici sinistri",
+      "ruolo_dichiarato": "fornitore",
+      "documenti_ids": [],
+      "fonti_ids": [
+        "f1"
+      ],
+      "status": "DICHIARATO",
+      "note": "dichiarato nel messaggio dell'utente del 2026-12-11",
+      "examined": false,
+      "source_ref": null,
+      "data_fonte": null,
+      "fonti": []
+    }
+  ],
+  "documenti": [
+    {
+      "id": "d1",
+      "categoria": "inventario",
+      "descrizione": "inventario interno degli strumenti e dei sistemi di IA",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "inventario incollato dall'utente, aggiornato il 2026-10-31 (esempio)",
+      "data_fonte": "2026-10-31",
+      "fonti": []
+    },
+    {
+      "id": "d2",
+      "categoria": "piano_di_formazione",
+      "descrizione": "piano di formazione del personale sull'IA",
+      "fornito": true,
+      "status": "VERIFICATO",
+      "note": null,
+      "examined": true,
+      "source_ref": "piano di formazione incollato dall'utente, approvato il 2026-09-15 (esempio)",
+      "data_fonte": "2026-09-15",
+      "fonti": []
+    }
+  ],
+  "fonti_da_consultare": [
+    {
+      "id": "f1",
+      "categoria": "testo_regolamento",
+      "descrizione": "testo consolidato del regolamento sull'intelligenza artificiale, parte sull'alfabetizzazione e definizioni dei ruoli",
+      "testo_incollato": true,
+      "riferimento_fonte": "parte sull'alfabetizzazione (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, testo consolidato incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f2",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "orientamenti della Commissione pertinenti agli elementi di governance",
+      "testo_incollato": true,
+      "riferimento_fonte": "sezioni pertinenti (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, orientamenti incollati dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f3",
+      "categoria": "linee_guida_commissione",
+      "descrizione": "domande e risposte della Commissione sull'alfabetizzazione in materia di IA",
+      "testo_incollato": true,
+      "riferimento_fonte": "risposte sull'alfabetizzazione (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "sito della Commissione, domande e risposte incollate dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    },
+    {
+      "id": "f4",
+      "categoria": "atti_ue_modificativi_o_attuativi",
+      "descrizione": "atti dell'Unione che modificano o attuano il regolamento",
+      "testo_incollato": true,
+      "riferimento_fonte": "parti sulle disposizioni modificate (esempio)",
+      "status": "VERIFICATO",
+      "note": "testo incollato dall'utente nella versione consultata alla data indicata: esaminato dalla skill",
+      "examined": true,
+      "source_ref": "EUR-Lex, atto modificativo incollato dall'utente (esempio)",
+      "data_fonte": "2026-12-10",
+      "fonti": []
+    }
+  ],
+  "questions": [],
+  "rinvii": [
+    {
+      "skill": "ai-act-operator-roles",
+      "motivo": "i ruoli dichiarati per ciascun sistema si approfondiscono nella skill sui ruoli degli operatori"
+    }
+  ],
+  "not_covered": [],
+  "refused": []
+}

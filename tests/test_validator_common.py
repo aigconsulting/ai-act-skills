@@ -1,4 +1,4 @@
-"""Regole comuni dei validatori dei lotti 1 e 2, verificate su ciascuna skill a partire dal suo esempio:
+"""Regole comuni dei validatori dei lotti 1, 2 e 3, verificate su ciascuna skill a partire dal suo esempio:
 per ogni regola un caso ammesso e uno rifiutato."""
 import copy, importlib.util, json, pathlib, subprocess, sys, unittest
 
@@ -16,12 +16,21 @@ SKILLS = {
     "ai-act-conformity": ("validate_conformity", "example-conformity.json"),
     "ai-act-transparency": ("validate_transparency", "example-transparency.json"),
     "ai-act-gpai": ("validate_gpai", "example-gpai.json"),
+    # lotto 3
+    "ai-act-fria": ("validate_fria", "example-fria.json"),
+    "ai-act-deadlines": ("validate_deadlines", "example-deadlines.json"),
+    "ai-act-monitoring-incidents": ("validate_monitoring_incidents", "example-monitoring-incidents.json"),
+    "ai-act-governance": ("validate_governance", "example-governance.json"),
+    "ai-act-italy": ("validate_italy", "example-italy.json"),
+    "ai-act-agid-pa": ("validate_agid_pa", "example-agid-pa.json"),
 }
 # Solo le skill dei lotti già presenti nel repo (il modulo comune precede le skill nei commit).
 SKILLS = {k: v for k, v in SKILLS.items() if (ROOT / k / "references" / v[1]).is_file()}
 NOTE = "dichiarato nel messaggio dell'utente del 2026-12-11"
-# Oggetto della scheda: il sistema, oppure il modello per ai-act-gpai.
-OBJECT = {"ai-act-gpai": "modello"}
+# Oggetto della scheda (dato essenziale che la identifica): il sistema, oppure il modello per ai-act-gpai, il perimetro
+# per le skill che non partono da un sistema, lo Stato membro dichiarato per ai-act-italy.
+OBJECT = {"ai-act-gpai": "modello", "ai-act-deadlines": "perimetro", "ai-act-governance": "perimetro",
+          "ai-act-italy": "stato_membro", "ai-act-agid-pa": "perimetro"}
 
 
 def obj(skill):
@@ -40,10 +49,22 @@ def partial(s, reason="fonti ancora da incollare e da esaminare"):
     return s
 
 
-def propose(f, note="l'utente dice nel messaggio di aver scaricato la fonte, senza incollarne il testo"):
+def propose(f, note="l'utente dice nel messaggio di aver scaricato la fonte, senza incollarne il testo", s=None):
     f.update(status="PROPOSTA", examined=False, testo_incollato=False, source_ref=None, data_fonte=None,
              riferimento_fonte=None, note=note)
+    if s is not None:
+        unread(s)
     return f["id"]
+
+
+def unread(s):
+    """ai-act-deadlines: una data letta poggia su una fonte incollata fra le sue fonti_ids; se quelle fonti tornano PROPOSTA
+    la data non è più letta (diventa mancante), come farebbe la skill."""
+    pasted = {f["id"] for f in s["fonti_da_consultare"] if f.get("testo_incollato") is True}
+    for a in s.get("adempimenti", []):
+        if a.get("data_origine") == "letta" and not pasted & set(a.get("fonti_ids", [])):
+            a.update(data=None, data_origine="mancante", testo_incollato=False, riferimento_fonte=None, status="MANCANTE",
+                     note=None, examined=False, source_ref=None, data_fonte=None, fonti=[])
 
 
 def missing(o):
@@ -179,7 +200,7 @@ class Sources(Base):
 
     def test_downloaded_source_is_proposal_and_blocks_complete(self):
         for skill, v, s in self.each():
-            propose(s["fonti_da_consultare"][0])
+            propose(s["fonti_da_consultare"][0], s=s)
             self.assertTrue(self.hit(v.validate(s), "outcome COMPLETO incompatibile"))
             partial(s)
             self.assertEqual(v.validate(s), [])
@@ -193,7 +214,7 @@ class Sources(Base):
 
     def test_reference_only_for_verified_source(self):
         for skill, v, s in self.each():
-            fid = propose(s["fonti_da_consultare"][1]); partial(s)
+            fid = propose(s["fonti_da_consultare"][1], s=s); partial(s)
             s["fonti_da_consultare"][1]["riferimento_fonte"] = "parte sul tema (a memoria)"
             self.assertTrue(self.hit(v.validate(s), "non si cita a memoria"))
 
@@ -209,7 +230,7 @@ class Questions(Base):
 
     def test_question_on_proposed_source(self):
         for skill, v, s in self.each():
-            fid = propose(s["fonti_da_consultare"][0]); partial(s)
+            fid = propose(s["fonti_da_consultare"][0], s=s); partial(s)
             s["questions"] = [{"id": "q1", "text": "Puoi incollare il testo di questa fonte con la data della versione?", "resolves": fid}]
             self.assertEqual(v.validate(s), [])
             s["questions"][0]["resolves"] = s["fonti_da_consultare"][1]["id"]
@@ -226,7 +247,7 @@ class Questions(Base):
     def test_one_question_mark_and_max_three(self):
         for skill, v, s in self.each():
             partial(s)
-            fids = [propose(f) for f in s["fonti_da_consultare"]]
+            fids = [propose(f, s=s) for f in s["fonti_da_consultare"]]
             s["questions"] = [{"id": f"q{i}", "text": "Puoi incollare il testo della fonte?", "resolves": f} for i, f in enumerate(fids[:3], 1)]
             self.assertEqual(v.validate(s), [])
             s["questions"].append({"id": "q9", "text": "Puoi incollare il testo della fonte?", "resolves": fids[3]})
@@ -236,7 +257,7 @@ class Questions(Base):
 
     def test_essentials_first(self):
         for skill, v, s in self.each():
-            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0])
+            missing(s[obj(skill)]); fid = propose(s["fonti_da_consultare"][0], s=s)
             s["outcome"], s["outcome_reason"] = "BLOCCATO_DA_DATI", "il sistema non è descritto dall'utente"
             qs = [{"id": "q1", "text": "Puoi incollare il testo della fonte?", "resolves": fid},
                   {"id": "q2", "text": "Quale sistema deve coprire la scheda?", "resolves": obj(skill)}]
@@ -316,9 +337,10 @@ class Filters(Base):
 class AuxAndOutcome(Base):
     def test_referrals_text_only(self):
         for skill, v, s in self.each():
-            s["rinvii"] = [{"skill": "ai-act-deadlines", "motivo": "le date di applicazione si leggono nella skill sul calendario"}]
+            other = "ai-act-deadlines" if skill != "ai-act-deadlines" else "ai-act-scope"
+            s["rinvii"] = [{"skill": other, "motivo": "il tema si registra nella skill dedicata, solo come rinvio testuale"}]
             self.assertEqual(v.validate(s), [])
-            s["rinvii"][0]["motivo"] = "vedi ../ai-act-deadlines/SKILL.md per le date"
+            s["rinvii"][0]["motivo"] = f"vedi ../{other}/SKILL.md per il tema"
             self.assertTrue(self.hit(v.validate(s), "solo testo"))
             s["rinvii"] = [{"skill": skill, "motivo": "rinvio a se stessa, non ammesso"}]
             self.assertTrue(self.hit(v.validate(s), "non rinvia a se stessa"))
@@ -396,6 +418,59 @@ class Batch2Helpers(unittest.TestCase):
         self.assertEqual(errs, [])
         vc.require_rinvio({"rinvii": []}, "ai-act-risk-classifier", "categoria non nota", errs)
         self.assertTrue(any("ai-act-risk-classifier" in e for e in errs))
+
+
+class Batch3Helpers(unittest.TestCase):
+    """Aggiunte del lotto 3 al modulo comune: per ogni regola un caso ammesso e uno rifiutato."""
+
+    def aux(self, rinvii, external=()):
+        errs = []
+        vc.check_aux({"rinvii": rinvii, "not_covered": [], "refused": []}, {"ai-act-scope"}, "ai-act-fria", errs, external=external)
+        return errs
+
+    def test_external_referral_by_name_only(self):
+        r = {"skill": "GDPR-skills/gdpr-dpia", "motivo": "la sovrapposizione con la DPIA dichiarata si tratta in quel repo"}
+        self.assertEqual(self.aux([r], external=("GDPR-skills/gdpr-dpia",)), [])
+        self.assertTrue(any("non è una skill del repo" in e for e in self.aux([r])))
+        self.assertTrue(any("solo testo" in e for e in self.aux([dict(r, motivo="vedi https://example.org per la DPIA")],
+                                                                 external=("GDPR-skills/gdpr-dpia",))))
+
+    def test_require_rinvio_if_declared_only(self):
+        doc = {"rinvii": [{"skill": "GDPR-skills/gdpr-dpia", "motivo": "x"}]}
+        errs = []; vc.require_rinvio_if(doc, "GDPR-skills/gdpr-dpia", True, "DPIA dichiarata", errs)
+        self.assertEqual(errs, [])
+        vc.require_rinvio_if(doc, "GDPR-skills/gdpr-dpia", False, "DPIA dichiarata", errs)
+        self.assertTrue(any("solo se" in e for e in errs))
+        errs = []; vc.require_rinvio_if({"rinvii": []}, "GDPR-skills/gdpr-dpia", True, "DPIA dichiarata", errs)
+        self.assertTrue(any("serve un rinvio" in e for e in errs))
+
+    def test_parse_when_and_chronology(self):
+        for ok in ("2026", "2026-11", "2026-11-03", "2026-11-03T09:30"):
+            self.assertIsNotNone(vc.parse_when(ok), ok)
+        for bad in ("2026-13", "2026-02-30", "2026-11-03T25:00", "3 novembre", "ieri"):
+            self.assertIsNone(vc.parse_when(bad), bad)
+        errs = []
+        vc.check_chronology([{"d": "2026-11"}, {"d": None}, {"d": "2026-11-03T09:30"}, {"d": "2026-11-03"}], "d", "evento", errs)
+        self.assertEqual(errs, [])
+        vc.check_chronology([{"d": "2026-11-03"}, {"d": "2026-10-30"}], "d", "evento", errs)
+        self.assertTrue(any("ordine di data" in e for e in errs))
+
+    def test_duty_formulas(self):
+        for bad in ("l'obbligo di alfabetizzazione si applica a tutto il personale", "siete soggetti agli obblighi del deployer",
+                    "il requisito non si applica a questo sistema"):
+            self.assertTrue(vc.check_forbidden({"note": bad}, extra_assertive=vc.DUTY_MERIT), bad)
+        for ok in ("adempimento indicato dall'utente nel piano interno", "requisito descritto nella fonte incollata"):
+            self.assertEqual(vc.check_forbidden({"note": ok}, extra_assertive=vc.DUTY_MERIT), [], ok)
+
+    def test_outcome_not_applicable(self):
+        doc = {"questions": [], "voci": []}
+        errs = []; vc.decide_outcome("PARZIALE", errs, blocked_data=None, blocked_fonti=None, blockers=[], doc=doc,
+                                     not_applicable="Stato membro diverso", operational_lists=("voci",))
+        self.assertEqual(errs, [])
+        doc["voci"] = [{"id": "v1"}]
+        vc.decide_outcome("COMPLETO", errs, blocked_data=None, blocked_fonti=None, blockers=[], doc=doc,
+                          not_applicable="Stato membro diverso", operational_lists=("voci",))
+        self.assertTrue(any("PARZIALE con motivo" in e for e in errs) and any("deve essere vuoto" in e for e in errs))
 
 
 if __name__ == "__main__":

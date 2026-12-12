@@ -1,47 +1,65 @@
 ---
 name: ai-act-italy
-description: Mappare per settore gli articoli della Legge 132/2025 e gli atti attuativi effettivamente emanati e vigenti.
+description: Preparare la scheda di lavoro sulla disciplina italiana dell'IA per gli ambiti indicati dall'utente (Italia solo se dichiarata, fatti dichiarati o letti per ambito, fonti nazionali da consultare per categoria) senza riportare a memoria il contenuto della normativa nazionale, senza nominare autorità designate come certe e senza giudicare la conformità.
 ---
 
-# Normativa italiana sull'AI
+# Disciplina italiana sull'IA: scheda di lavoro per ambito
 
 ## Obiettivo
-Mappare per settore gli articoli della Legge 132/2025 e gli atti attuativi effettivamente emanati e vigenti.
+Raccogliere, per gli ambiti in cui l'utente chiede le specificità italiane (pubblica amministrazione, sanità, lavoro, professioni intellettuali, giustizia, minori, diritto d'autore, altro), i **fatti** che l'utente dichiara o che si leggono in un documento esaminato e le **fonti nazionali da consultare per categoria** (legge nazionale sull'intelligenza artificiale e atti attuativi, normativa di settore, indicazioni delle autorità nazionali), collegando a ciascun ambito le fonti pertinenti. La skill produce una scheda di lavoro in JSON, validata con `scripts/validate_italy.py`.
+
+La skill **non riporta a memoria** che cosa prevedano la legge nazionale, i decreti attuativi o le indicazioni delle autorità (obblighi, divieti, età, soglie, termini, articoli): indica dove leggerlo e riporta solo ciò che si legge nei testi incollati. **Non indica a memoria quali autorità siano designate o competenti**: i nomi delle autorità compaiono solo nei campi di fonte, come si leggono nel testo incollato. Non stabilisce se una norma si applica al caso, non giudica la conformità, non dà pareri né garanzie e non sostituisce un professionista abilitato. Chi chiede «cosa prevede la legge italiana sull'IA per i professionisti?» o «chi è l'autorità competente?» riceve un rifiuto scritto (`refused`) e il rinvio alla fonte da consultare.
+
+Attivare quando l'utente chiede le specificità italiane per un settore o un'attività. Non attivare per vigilanza e autorità (vedi Rinvii).
 
 ## Input
-- Data e giurisdizione rilevanti; finalità, attori e fatti del caso concreto
-- Fonti e documenti disponibili, prove e fatti ancora mancanti
-- Settore, ruolo giuridico e fase operativa, quando pertinenti
+Tutto ciò che l'utente non fornisce è `null`, mai un segnaposto né un valore inventato. Ciò che riferisce l'utente è DICHIARATO, mai dedotto. Nessun dato personale di persone fisiche.
+
+Dati essenziali e che cosa basta per dichiararli:
+- `soggetto`: il nome dell'organizzazione; per chi parla in prima persona senza nominarla basta «organizzazione dell'utente», DICHIARATO con nota che cita il messaggio. Più organizzazioni senza dire quale: DA_CONFERMARE e domanda.
+- `stato_membro`: basta che l'utente lo dica («siamo in Italia», «operiamo in Francia») → DICHIARATO. **L'Italia vale solo se dichiarata**: sede, città, lingua, dominio, forma o nome dell'ente sono solo indizi (DA_CONFERMARE con nota che cita l'indizio, `value` null, e domanda). Se l'utente dichiara un altro Stato membro, la skill non si applica (esito PARZIALE con motivo, elenchi operativi vuoti); se dichiara di non operare nell'Unione, `stato_membro` NON_APPLICABILE con lo stesso esito. Finché l'Italia non è dichiarata, le descrizioni delle fonti non nominano fonti italiane.
+- `ambiti`: basta un settore o un'attività su cui l'utente chiede le specificità («gli strumenti che usiamo con i dipendenti», «la prima stesura degli atti»): ambito con `fatto` DICHIARATO se l'utente descrive l'attività, MANCANTE se nomina solo il settore.
+
+Regola sul perimetro: un'attività o un oggetto specifico richiamato dall'utente, anche senza nome, apre un ambito con le sue parole e non blocca; un insieme non identificato («tutto quello che facciamo») o una richiesta di soli pareri senza oggetto («cosa dice la legge italiana sull'IA?») non apre voci: nessun ambito ed esito BLOCCATO_DA_DATI.
 
 ## Procedura
-1. Qualificare il caso senza inferire obblighi dalla denominazione commerciale.
-2. Recuperare versione vigente della normativa e disposizioni attuative, distinguendo applicazione, transizioni ed eccezioni.
-3. Mappare per settore gli articoli della Legge 132/2025 e gli atti attuativi effettivamente emanati e vigenti.
-4. Creare matrice fattispecie → articolo → obbligo/condizione → evidenza → lacuna → proposta, distinguendo fonte vincolante e indirizzo interpretativo.
-5. Evidenziare ciò che necessita verifica giuridica qualificata e registrare data di consultazione delle fonti.
+1. Registrare `soggetto` e `stato_membro` come DICHIARATO (nota che cita il messaggio e la data), VERIFICATO (solo se letti in un documento fornito, esaminato e datato), DA_CONFERMARE (`value` null, nota) o MANCANTE (`null`). Una dichiarazione in chat non è mai VERIFICATO.
+2. Per ogni ambito aggiungere una voce con `id`, `etichetta` (etichetta di lavoro, non classificazione normativa: `pubblica_amministrazione`, `sanita`, `lavoro`, `professioni_intellettuali`, `giustizia`, `minori`, `diritto_d_autore`, `altro_dichiarato`), `fatto` (con stato: DICHIARATO, VERIFICATO con documento fornito in `documenti_ids`, DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, MANCANTE, NON_APPLICABILE solo se dichiarato), `documenti_ids`, `fonti_ids` (almeno una fonte da consultare). Un ambito `pubblica_amministrazione` richiede il rinvio testuale a `ai-act-agid-pa`.
+3. Elencare in `documenti` i documenti citati o forniti (atto interno, contratto, comunicazione ricevuta). Un documento citato, «ricevuto» o «letto» dall'utente ma non incollato non è esaminato: `fornito` false, mai VERIFICATO. Un documento incollato si esamina: VERIFICATO solo per la parte incollata e con `data_fonte` = data del documento (completa); senza data: `data_fonte` null, al massimo DA_CONFERMARE.
+4. Elencare in `fonti_da_consultare` le quattro categorie, anche con più voci per categoria (per esempio una per ambito): `testo_regolamento`, `normativa_nazionale` (legge nazionale sull'intelligenza artificiale e atti attuativi effettivamente emanati, versione vigente), `normativa_di_settore` (norme nazionali dei settori degli ambiti), `indicazioni_autorita_nazionali` (provvedimenti e indicazioni delle autorità nazionali, come individuate nelle fonti). La descrizione dice quale categoria o documento consultare, mai che cosa dica né quale autorità sia competente. Esaminata solo se il testo è incollato (`testo_incollato` true): VERIFICATO con `source_ref`, `data_fonte`, `riferimento_fonte`. **Una fonte scaricata, consultata, letta o indicata dall'utente senza incollarne il testo resta PROPOSTA** e la scheda non è COMPLETO. Non si presume che un atto attuativo sia stato emanato.
+5. Domande (`questions`): al massimo 3, una per dato, un solo punto interrogativo, prima quelle sui dati essenziali aperti (almeno min(3, essenziali aperti)), con lo Stato membro per primo se non dichiarato. `resolves`: `soggetto`, `stato_membro`, `ambiti` (se nessun ambito è dichiarato), l'id di un ambito con fatto aperto, l'id di un documento citato e non fornito o di una fonte PROPOSTA. Mai una voce nota.
+6. Rinvii e rifiuti come nelle sezioni dedicate; scegliere l'esito con «Stati e esiti»; compilare con il [modello](references/italy-template.md) (esempio con valori inventati: [example-italy.json](references/example-italy.json)) e validare dalla radice del repo con `python3 scripts/validate_italy.py scheda.json`. Casi di prova: [test-cases.md](references/test-cases.md).
 
-## Regole specifiche
-Legge 23 settembre 2025 n. 132 su Normattiva; non presumere emanazione dei decreti delegati.
+## Rinvii
+Solo testo, con il nome della skill in `rinvii`: pubblica amministrazione italiana `ai-act-agid-pa` (obbligatorio con un ambito di pubblica amministrazione; skill autonoma, non dipendenza obbligatoria); autorità di vigilanza, canali e sanzioni `ai-act-enforcement` (questa skill non copre le autorità); ambito del regolamento `ai-act-scope`; alfabetizzazione e governance interna `ai-act-governance`; date di applicazione `ai-act-deadlines`. Protezione dei dati personali, diritto penale e tutela giurisdizionale nel merito sono fuori dal catalogo: `not_covered`.
 
-### Pubblica Amministrazione italiana — aggiornamento 26 novembre 2026
-Per i soggetti dell'art. 2, comma 2, CAD verificare anche le Linee guida AgID definitive sull'adozione IA (det. 169/2026, v1.0 del 9 novembre 2026). Applicare §1 e §2.1: distinguere obblighi, divieti, raccomandazioni anche negative e facoltà; non trattare le bozze sviluppo/procurement come testi definitivi. Considerare strategia, contesto, ruoli, rischi e impatti, piano operativo, monitoraggio, competenze, dati, privacy e cybersicurezza. Verificare FRIA/DPIA separatamente. Per il percorso completo consultare la skill autonoma `ai-act-agid-pa`; non è una dipendenza obbligatoria. Citare versione, pagina e paragrafo, registrare evidenze e gap, senza certificare conformità.
+## Rifiuti
+In `refused`: contenuto della normativa nazionale o delle indicazioni delle autorità riportato a memoria; indicazione a memoria di autorità designate o competenti; decisione se una norma nazionale si applica al caso; giudizio di conformità; parere legale; garanzia; richiesta di segnare VERIFICATO un fatto detto solo in chat o una fonte non incollata; calcolo di date di applicazione.
 
 ## Output
-Scheda tecnica e giuridica preliminare con conclusioni motivate, dati mancanti, tabella dei riferimenti, possibili azioni correttive solo proposte e fonti puntuali. Non certificare conformità.
-
-## Limiti
-Non inventare eccezioni, soglie o obblighi; non trasmettere notifiche, iscrizioni o documenti ad autorità; non effettuare modifiche operative senza autorizzazione. Evitare dati personali non necessari.
+Scheda JSON con le chiavi, tutte obbligatorie (le liste possono essere vuote): `scheda_version` ("1.0"), `request_summary`, `outcome`, `outcome_reason`, `soggetto`, `stato_membro`, `ambiti`, `documenti`, `fonti_da_consultare`, `questions`, `rinvii`, `not_covered`, `refused`. Dettaglio nel [modello](references/italy-template.md). Accanto al JSON una sintesi leggibile: ambiti con fatto, stato e fonti collegate, documenti, fonti da consultare, domande, rinvii, rifiuti.
 
 ## Stati e esiti
-Ogni rilievo porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (fonte primaria o evidenza datata consultata), DICHIARATO (fornito dal richiedente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza: un esame preliminare resta PROPOSTA finché non c'è una decisione approvata esplicitamente; un dato MANCANTE non vale zero; fonti discordanti sono CONFLITTO_FONTI.
-L'esito complessivo è uno fra COMPLETO, PARZIALE, BLOCCATO_DA_DATI, BLOCCATO_DA_FONTI, con il motivo se non è COMPLETO.
+Ogni dato porta uno stato del [vocabolario comune skills-core 0.4.0](https://github.com/aigconsulting/skills-core/blob/63b2779f2b6e09548ee006d0ac3c1d9373be2d90/status-vocabulary.md): VERIFICATO (documento o fonte esaminati e datati), DICHIARATO (fornito dall'utente, non riscontrato), DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, IPOTESI, PROPOSTA, DECISIONE_APPROVATA, MANCANTE, NON_APPLICABILE. Lo stato non si eleva per inferenza; un dato MANCANTE è `null`. La skill non usa IPOTESI né DECISIONE_APPROVATA; PROPOSTA solo per le fonti non incollate; NON_APPLICABILE solo per dichiarazione dell'utente (Stato membro fuori dall'Unione, fatto di un ambito che l'utente dichiara assente).
 
-## Fonti ufficiali
-https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng
-https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED
+Regole sulle prove: VERIFICATO richiede `examined` true, `source_ref` e `data_fonte` completa (data del documento, non del messaggio); un fatto VERIFICATO poggia su un documento `fornito` in `documenti_ids`; DICHIARATO richiede una nota che cita il messaggio; DA_CONFERMARE, NON_VERIFICABILE, CONFLITTO_FONTI, NON_APPLICABILE richiedono una nota e il dato `null`; CONFLITTO_FONTI richiede in `fonti` almeno due documenti distinti, esaminati e datati, con ciò che ciascuno riporta (`riportato`).
 
-https://trasparenza.agid.gov.it/download/10402.html
-https://www.agid.gov.it/it/notizie/agid-pubblica-le-linee-guida-ladozione-di-ia-nella-pubblica-amministrazione
-https://eur-lex.europa.eu/eli/reg/2026/1744/oj
+Esito (`outcome`, con `outcome_reason` di almeno 15 caratteri se non COMPLETO), nell'ordine:
+- Skill non applicabile: Stato membro dichiarato diverso dall'Italia o NON_APPLICABILE: esito PARZIALE con motivo; `ambiti`, `fonti_da_consultare` e `questions` vuoti.
+- BLOCCATO_DA_DATI: `soggetto` o `stato_membro` MANCANTE o DA_CONFERMARE, oppure nessun ambito; almeno una domanda.
+- BLOCCATO_DA_FONTI: `soggetto` o `stato_membro` in CONFLITTO_FONTI o NON_VERIFICABILE, oppure fonte `normativa_nazionale` in CONFLITTO_FONTI o NON_VERIFICABILE.
+- PARZIALE: perimetro noto, ma resta un elemento aperto: fatti di un ambito mancanti, da confermare o in conflitto; ambiti senza una fonte collegata VERIFICATO; documenti non esaminati; fonti non incollate; domande, rifiuti o temi non coperti.
+- COMPLETO: Italia dichiarata, soggetto noto, ogni fatto DICHIARATO, VERIFICATO o NON_APPLICABILE, ogni ambito con almeno una fonte collegata VERIFICATO, documenti VERIFICATO, le quattro categorie di fonte VERIFICATO (testi incollati e datati), nessuna domanda, rifiuto o tema non coperto. COMPLETO significa che la scheda è chiusa, non che la disciplina nazionale sia rispettata né quale sia il suo contenuto.
 
-Verificare efficacia e consolidamento al momento dell'uso.
+## Guardrail
+- Formule ammesse perché non concludono: il fatto con le parole dell'utente o del documento; la categoria di fonte («legge nazionale sull'intelligenza artificiale e atti attuativi emanati, versione vigente»); nei campi di fonte (`source_ref`, `riferimento_fonte`, `riportato`) articoli, nomi di leggi e di autorità come si leggono nel testo incollato; nei motivi e nei temi di `refused` e `not_covered` il nome della richiesta rifiutata («indicazione dell'autorità competente»); in una domanda aperta («In quale Stato membro opera lo studio?»); «deve/devono» solo in una domanda sul perimetro della scheda; il nome di una skill (`ai-act-agid-pa`).
+- Formule rifiutate dal validatore (euristico) fuori dalla richiesta citata, dai motivi di rifiuto e dai campi di fonte: «la legge italiana prevede / impone / vieta», «in Italia è obbligatorio», un'età espressa in anni, «la normativa nazionale (non) si applica», «l'autorità designata / competente è…», nomi di autorità nazionali (AgID, ACN, Garante, Banca d'Italia, Consob, IVASS, AGCOM, AGCM), riferimenti a leggi o decreti nazionali («legge 132/2025», «d.lgs.»), «l'obbligo si applica a…», conclusioni su ambito, ruolo, classe di rischio e divieti, consigli, garanzie, punteggi, importi, date di applicazione; nomi di fonti italiane nelle descrizioni con Stato membro non dichiarato come Italia; campi come `contenuto_normativo`, `requisiti`, `autorita_designata`; email, telefoni, codici fiscali.
+
+## Limiti
+Il validatore controlla forma, coerenza fra stato ed evidenza, Italia solo se dichiarata (con un altro Stato dichiarato la skill non si applica), etichette di lavoro degli ambiti, collegamenti per id fra ambiti, documenti e fonti, rinvio a `ai-act-agid-pa` con un ambito di pubblica amministrazione, domande, rifiuti ed esito, e in modo euristico l'assenza di contenuti normativi nazionali, di nomi di autorità e di leggi fuori dai campi di fonte, di giudizi e di dati personali. Non legge le fonti: non verifica che esistano, che gli atti attuativi siano stati emanati né che dicano quanto riportato; non riconosce ogni modo di riportare a memoria il contenuto di una norma. Non sostituisce un professionista abilitato.
+
+## Fonti ufficiali di partenza
+- [AI Act, testo consolidato EUR-Lex](https://eur-lex.europa.eu/eli/reg/2024/1689/2026-07-27/eng)
+- [Legge italiana sull'intelligenza artificiale, Normattiva](https://www.normattiva.it/eli/id/2025/09/25/25G00143/CONSOLIDATED)
+
+Categorie da consultare: testo vigente del regolamento, legge nazionale sull'intelligenza artificiale nella versione vigente e atti attuativi effettivamente emanati, normativa nazionale di settore pertinente agli ambiti, provvedimenti e indicazioni delle autorità nazionali come individuate nelle fonti. La normativa italiana integra e specifica il regolamento direttamente applicabile: non è una trasposizione. Verificare consolidamento, aggiornamenti e atti attuativi al momento dell'uso; la scheda riporta solo ciò che si legge nei testi incollati.
